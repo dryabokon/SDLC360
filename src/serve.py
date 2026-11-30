@@ -255,13 +255,18 @@ def make_handler(runs_dir: Path, cache_dir: Path):
                     return self._json({"error": f"{fid} is not an open finding of this run"}, 404)
             if path in ("/api/findings", "/api/verify"):  # for a coding agent: the open findings in order; before vs after
                 hq = parse_qs(urlparse(self.path).query)
+                repo = hq.get("repo", [""])[0]
+                if path == "/api/findings" and repo and not hq.get("run"):  # by the agent's own folder or URL: its newest run
+                    p = next((p for p in list_projects(runs_dir) if handoff.same_repo(p["source"], repo)), None)
+                    if p is None:
+                        return self._json({"error": f"{repo} has not been assessed; ask the person to assess it in the app"}, 404)
+                    hq["run"] = [p["runs"][0]["id"]]
                 names = [hq.get(k, [""])[0] for k in (("run",) if path == "/api/findings" else ("before", "after"))]
                 if not all(RUN_ID_RE.match(n) and (runs_dir / n / "report.json").is_file() for n in names):
                     return self._json({"error": "run not found"}, 404)
                 if path == "/api/verify":
                     return self._json(handoff.verify(runs_dir / names[0], runs_dir / names[1]))
-                rep = json.loads((runs_dir / names[0] / "report.json").read_text(encoding="utf-8"))
-                return self._json({"run": names[0], "findings": handoff.findings(rep, handoff.skill_verdicts(runs_dir / names[0], rep))})
+                return self._json(handoff.open_findings(runs_dir / names[0]))
             if path == "/api/agent":  # how a coding agent was used on the open project
                 run = parse_qs(urlparse(self.path).query).get("run", [""])[0]
                 f = runs_dir / run / "report.json"

@@ -25,8 +25,11 @@ def render_html(report: dict) -> str:
 
 GUIDE_CSS = """
 body.guide{display:block;height:auto}
-.guide-main{max-width:960px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:12px}
-.guide-main p{margin:6px 0}.guide-main h1{margin-bottom:2px}.guide-main h3{margin-bottom:6px}
+.guide-main{padding:12px 16px 24px;display:flex;flex-direction:column;gap:12px}
+.guide-main p{margin:6px 0}.guide-main h1{margin-bottom:4px}.guide-main h3{margin-bottom:6px}
+.guide-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1000px){.guide-cols{grid-template-columns:1fr}}
+.guide-steps{margin:4px 0;padding-left:20px}.guide-steps li{margin:6px 0}
 .guide-main .prompt-text{max-height:none;margin:6px 0}
 .guide-main .cktab tbody tr{cursor:default}.guide-main .cktab tbody tr:hover td{background:none}
 .guide-main .cktab td:nth-child(2) code{word-break:break-all}

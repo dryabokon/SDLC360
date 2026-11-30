@@ -4,6 +4,7 @@ import http.client
 import json
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.server import ThreadingHTTPServer
 
@@ -156,9 +157,19 @@ def test_endpoint(run, tmp_path):
         c.request("GET", "/guide")
         r = c.getresponse()
         page = r.read().decode("utf-8")
+        code, d = call(f"/findings?repo={urllib.parse.quote(_report(run)['repo']['source'].replace(chr(92), '/') + '/')}")
+        assert code == 200 and d["run"] == run.name and d["commit"] and d["findings"][0]["id"] == "skill:deploy"
+        assert call("/findings?repo=D:/nowhere")[0] == 404
         head, body = page.split("</head>", 1)
         assert r.status == 200 and "<script" not in body  # a browser and curl read the same text
         assert 'class="brand"' in body and "--surface" in head  # the app's header and styles, not a page of its own
-        assert f"http://127.0.0.1:{port}/api/findings?run=" in page and f"curl -s http://127.0.0.1:{port}/guide" in page
+        assert f"http://127.0.0.1:{port}/api/findings?repo=" in page and f"curl -s http://127.0.0.1:{port}/guide" in page
     finally:
         httpd.shutdown()
+
+
+def test_an_agents_folder_or_url_names_its_repository():
+    for given in (r"D:\src\DTC", "d:/src/dtc/", "/d/src/DTC"):
+        assert handoff.same_repo(r"D:\src\DTC", given), given
+    assert handoff.same_repo("github.com/o/r", "https://github.com/o/r.git")
+    assert not handoff.same_repo(r"D:\src\DTC", r"D:\src\DTC2")

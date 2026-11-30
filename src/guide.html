@@ -7,65 +7,82 @@
 </header>
 <main class="guide-main">
   <div class="card">
-    <h1>How to use SDLC 360°</h1>
-    <p class="muted">The same page for you and your coding agent.</p>
+    <h1>How to use SDLC 360° with a coding agent</h1>
     <p>SDLC 360° assesses a git repository against a checklist of engineering capabilities in nine aspects
     (documentation, AI harness, skills, code review, tests, code quality, CI/CD, security, LLM usage). Each scan is a
-    <b>run</b>. In a run, every check is Met, Partially met, Not met, Not applicable or Awaiting review, with the
-    evidence found, what is expected and what to do. SDLC 360° reads files and git history; it never changes the
-    repository it assesses.</p>
+    <b>run</b>. In a run every check is Met, Partially met, Not met, Not applicable or Awaiting review, with the
+    evidence found, what is expected and what to do. SDLC 360° reads files and git history and never changes the
+    repository. This page is the same for you and for your agent.</p>
   </div>
 
-  <div class="card">
-    <h3>For you: ask your coding agent</h3>
-    <p>In your project, tell Claude Code (or another agent):</p>
-    <pre class="prompt-text">SDLC 360 runs at __BASE__. Read __BASE__/guide first, then: &lt;what you want&gt;</pre>
-    <p>For example, after that line:</p>
-    <ul class="evl">
-      <li>"What does it say about our tests, and is it right?"</li>
-      <li>"Which critical findings are open?"</li>
-      <li>"Take the finding <code>hyg.lint</code> and fix it."</li>
-    </ul>
-    <p class="muted">The agent only reads. You assess and re-assess in the app, and the new run says whether a fix
-    closed a finding.</p>
-  </div>
+  <div class="guide-cols">
+    <div class="card">
+      <h3>For you</h3>
+      <p><b>1. Assess your repository</b> in the app, if it is not there yet: open the project list (top left), under
+      <b>Assess a project</b> enter the folder or the GitHub URL, <b>Assess</b>.</p>
+      <p><b>2. Tell Claude Code in that repository</b> (one line, then what you want):</p>
+      <pre class="prompt-text">SDLC 360 runs at __BASE__. Read __BASE__/guide first, then: fix hyg.lint</pre>
+      <p class="muted">Other things to ask after that line: "what does it say about our tests, and is it right?",
+      "which critical findings are open?", "explain test.ci". One finding at a time works best.</p>
+      <p><b>3. Re-assess to see the change.</b> The agent's change is on a branch, and <b>Re-assess</b> reads the main
+      branch, so it would not see it. Instead: open the project list, under <b>Assess a project</b> enter the same
+      folder, pick <b>working copy, as it is now</b> in the branch list, <b>Assess</b>. Or:
+      <code>python sdlc.py scan &lt;folder&gt; --ref working-copy --no-history</code></p>
+      <p><b>4. Compare.</b> Tell the agent the two run ids, or run
+      <code>python sdlc.py handoff &lt;before&gt; --verify &lt;after&gt;</code>: what closed, what regressed.</p>
+    </div>
 
-  <div class="card">
-    <h3>For a coding agent: rules</h3>
-    <ul class="evl">
-      <li>Read only: use the GET requests below with <code>curl -s</code>. Do not start scans or change anything
-      through SDLC 360 (its POST requests are for the person), and never write into its folder.</li>
-      <li>SDLC 360 reads files, not intent, and can be wrong. Before acting on a finding, check it against the code.
-      If it does not hold, say why, quoting the files.</li>
-      <li>Decisions about people and process (who approves changes, policy, architecture) belong to the person.</li>
-      <li>A file that only matches what SDLC 360 looks for (empty, a template, a stub) does not meet a check.</li>
-      <li>Name findings by their id, such as <code>test.ci</code>. You do not decide that a finding is closed: after
-      a change, ask the person to re-assess.</li>
-      <li>If your fetch tool summarises pages, read this page in full: <code>curl -s __BASE__/guide</code></li>
-    </ul>
+    <div class="card">
+      <h3>For a coding agent: how to work</h3>
+      <ol class="guide-steps">
+        <li><b>Find your run</b> by your repository's folder or URL:
+          <code>curl -s "__BASE__/api/findings?repo=&lt;your folder or github.com/owner/repo&gt;"</code>.
+          It returns the newest run: <code>run</code>, <code>commit</code>, <code>branch</code>,
+          <code>assessed_at</code> and the open <code>findings</code> in the order to fix them. A 404 means the
+          repository has not been assessed: ask the person to assess it.</li>
+        <li><b>Check the run is current.</b> Compare <code>commit</code> with <code>git rev-parse HEAD</code>. If your
+          code has moved on, a finding may already be fixed or changed: say so.</li>
+        <li><b>Read one finding</b>: <code>curl -s "__BASE__/api/handoff?run=&lt;run&gt;&amp;id=&lt;finding&gt;"</code>.
+          The <code>prompt</code> holds Expected, Found, What to do, how SDLC 360 checks it, what it cannot see, and
+          the steps.</li>
+        <li><b>Check it against the code.</b> SDLC 360 reads files, not intent, and can be wrong. If the finding does
+          not hold, say why, quoting the files, and change nothing.</li>
+        <li><b>Fix it</b>, unless it needs a decision by people (who approves changes, policy, architecture): then say
+          so. The smallest real change on a branch, one finding per commit, the project's tests green. A file that only
+          matches what SDLC 360 looks for (empty, a template, a stub) does not count.</li>
+        <li><b>Hand back</b>: what changed, the commit, and ask the person to re-assess the working copy (step 3 for
+          the person). When they give you the new run id, compare:
+          <code>curl -s "__BASE__/api/verify?before=&lt;run&gt;&amp;after=&lt;new run&gt;"</code>. The finding is
+          closed only if it is under <code>closed</code> and <code>regressed</code> is empty.</li>
+      </ol>
+      <p class="muted">Read only: GET requests, <code>curl -s</code>. Never start scans or change anything through
+      SDLC 360, and never write into its folder. If your fetch tool summarises pages, read this one with
+      <code>curl -s __BASE__/guide</code>.</p>
+    </div>
   </div>
 
   <div class="card" style="padding:0">
-    <h3 style="padding:12px 14px 0">What you can ask</h3>
+    <h3 style="padding:12px 14px 0">All read-only requests</h3>
     <table class="cktab">
-      <colgroup><col style="width:24%"><col style="width:36%"><col></colgroup>
+      <colgroup><col style="width:22%"><col style="width:38%"><col></colgroup>
       <thead><tr><th>Question</th><th>Request</th><th>Answer (JSON)</th></tr></thead>
       <tbody>
-        <tr><td>Which repositories were assessed, and their runs?</td><td><code>GET __BASE__/api/projects</code></td>
-          <td><code>[{source, name, runs: [{id, generated_at, score}]}]</code>, newest run first. Find yours by
-          <code>source</code>: the local folder path, or <code>github.com/owner/repo</code>.</td></tr>
-        <tr><td>What is open in my repository, in the order to fix it?</td><td><code>GET __BASE__/api/findings?run=&lt;run&gt;</code></td>
-          <td><code>{run, findings: [{id, kind, title, status}]}</code></td></tr>
+        <tr><td>What is open in my repository?</td><td><code>GET __BASE__/api/findings?repo=&lt;folder or URL&gt;</code></td>
+          <td><code>{run, source, commit, branch, assessed_at, findings: [{id, kind, title, status}]}</code> of the newest
+          run. <code>?run=&lt;run&gt;</code> instead of <code>repo</code> for a given run.</td></tr>
         <tr><td>One finding in full</td><td><code>GET __BASE__/api/handoff?run=&lt;run&gt;&amp;id=&lt;finding&gt;</code></td>
-          <td><code>{prompt}</code>: Expected, Found, What to do, how SDLC 360 checks it and what it cannot see, the steps.</td></tr>
-        <tr><td>The whole assessment</td><td><code>GET __BASE__/api/runs/&lt;run&gt;</code></td>
-          <td>Every aspect and check: <code>status</code>, <code>evidence</code>, <code>recommendation</code>,
-          <code>method</code> (how it is judged), the quotes it rests on.</td></tr>
-        <tr><td>The checklist itself</td><td><code>GET __BASE__/api/criteria</code></td>
-          <td>Every capability, how critical it is and how it is judged.</td></tr>
+          <td><code>{prompt}</code>: Expected, Found, What to do, how it is checked, what it cannot see, the steps.</td></tr>
         <tr><td>What changed between two runs?</td><td><code>GET __BASE__/api/verify?before=&lt;run&gt;&amp;after=&lt;run&gt;</code></td>
           <td><code>regressed</code>, <code>closed</code>, <code>improved</code>, <code>changed</code>,
-          <code>still_open</code>; <code>same_scanner</code> is false when SDLC 360 itself changed between them.</td></tr>
+          <code>still_open</code>, each <code>[{id, title, before, after}]</code>; <code>same_scanner</code> is false
+          when SDLC 360 itself changed between them.</td></tr>
+        <tr><td>Which repositories and runs are there?</td><td><code>GET __BASE__/api/projects</code></td>
+          <td><code>[{source, name, runs: [{id, generated_at, score}]}]</code>, newest run first.</td></tr>
+        <tr><td>The whole assessment</td><td><code>GET __BASE__/api/runs/&lt;run&gt;</code></td>
+          <td>Every aspect and check with <code>status</code>, <code>evidence</code>, <code>recommendation</code>,
+          <code>method</code> and the quotes it rests on. Large: prefer the requests above.</td></tr>
+        <tr><td>The checklist itself</td><td><code>GET __BASE__/api/criteria</code></td>
+          <td>Every capability, how critical it is and how it is judged.</td></tr>
       </tbody>
     </table>
   </div>
@@ -74,10 +91,7 @@
     <h3>Ids and statuses</h3>
     <p>Statuses: <code>pass</code> Met, <code>partial</code> Partially met, <code>fail</code> Not met, <code>na</code>
     Not applicable, <code>review</code> Awaiting review. Finding ids: <code>&lt;aspect&gt;.&lt;name&gt;</code> for a
-    check, <code>skill:&lt;name&gt;</code> for a skill of the project. A run id is the run's folder name, such as
-    <code>20261130-101850_DTC</code>.</p>
-    <pre class="prompt-text">curl -s __BASE__/api/projects
-curl -s "__BASE__/api/findings?run=&lt;run&gt;"
-curl -s "__BASE__/api/handoff?run=&lt;run&gt;&amp;id=test.ci"</pre>
+    check (<code>test.ci</code>), <code>skill:&lt;name&gt;</code> for a skill of the project. A run id is the run's
+    folder name, such as <code>20261130-101850_DTC</code>.</p>
   </div>
 </main>

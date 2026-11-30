@@ -8,6 +8,9 @@
   and runs, open findings in order, one finding in full, the whole run, the checklist, two runs compared). The agent
   only reads: the finding's prompt no longer tells it to run a scan; it works on a branch, leaves decisions about people
   and process to you, and you re-assess. `/api/findings` lists a run's open findings in order.
+  `/api/findings?repo=<folder or URL>` finds the newest run of the agent's own repository (Windows, Git Bash and URL
+  forms match) and says which commit and branch were assessed, so the agent can compare with its HEAD. The guide spells
+  out the agent's steps and how you re-assess the working copy (Re-assess reads the main branch).
 - **Two runs compared** (`python sdlc.py handoff <before> --verify <after>`, `/api/verify`): every finding as regressed,
   closed, improved, changed or still open; exit 1 on a regression. A closed check says what SDLC360 cannot see, so you
   can tell a real change from a file that only matches, and a warning says when SDLC360 itself changed between the

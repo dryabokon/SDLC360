@@ -50,6 +50,36 @@ def findings(report: dict, verdicts: dict | None = None) -> list[dict]:
     return [as_item(s) for s in first] + ranked + [as_item(s) for s in later]
 
 
+def same_repo(source: str, given: str) -> bool:
+    """Whether an agent's folder or URL names this run's source: `D:\\x\\DTC`, `d:/x/DTC/`, `/d/x/DTC` (Git Bash) and
+    `https://github.com/o/r.git` all match their plain form."""
+
+    def norm(s: str) -> str:
+        s = s.strip().replace("\\", "/").rstrip("/").lower()
+        s = s.removeprefix("https://").removeprefix("http://").removesuffix(".git")
+        if len(s) > 2 and s[0] == "/" and s[2:3] == "/" and s[1].isalpha():  # /d/x -> d:/x
+            s = f"{s[1]}:{s[2:]}"
+        return s
+
+    return norm(source) == norm(given)
+
+
+def open_findings(run_dir: Path) -> dict:
+    """A run's open findings in the order to fix them, with what was assessed: the agent compares the commit with its
+    own HEAD before trusting a finding."""
+    report = _load(run_dir)
+    repo, head = report["repo"], report["repo"].get("head") or {}
+    ref = repo.get("ref") or {}
+    return {
+        "run": run_dir.name,
+        "source": repo["source"],
+        "assessed_at": report.get("generated_at"),
+        "commit": head.get("sha"),
+        "branch": "working copy" if ref.get("kind") == "working-copy" else ref.get("name") or head.get("branch"),
+        "findings": findings(report, skill_verdicts(run_dir, report)),
+    }
+
+
 def _head(report: dict) -> str:
     repo = report["repo"]
     h = repo.get("head") or {}
