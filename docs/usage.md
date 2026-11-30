@@ -29,14 +29,17 @@ python sdlc.py list                                          # projects and thei
 python sdlc.py render runs/<run-id>                       # re-apply acceptance / review.json, no re-scan
 python sdlc.py handoff <run-id> --list                       # open findings in the order to fix them
 python sdlc.py handoff <run-id> --check hyg.lint             # the prompt for a coding agent to fix one (or skill:<name>)
+python sdlc.py handoff <run-id> --verify <later-run>         # what the agent's change closed, what regressed
 python sdlc.py serve --port 8360 --open                      # the web app in the foreground
 ```
 
 `handoff` prints a prompt for a coding agent working in the assessed repository, built from the run alone. It carries
 the finding's Expected, Found and What to do, asks the agent to check the finding against the code first (the scanner
-can be wrong), make one small change in one commit, and name the scan that re-checks it. The order is broken or
+can be wrong), make one small change in one commit, and re-check it: a scan of the folder as it is now
+(`--ref working-copy`), then `--verify`, which lists what closed and what regressed. The order is broken or
 behind skills first, then the ranked actions, then idle skills. Without `--check` it prints the first `--top` (5). In
 the app, every open check and every broken, behind or idle skill has **Copy prompt for an agent** under What to do.
+The whole loop, the HTTP calls and the text to give the agent: [agent-api.md](agent-api.md).
 
 **Which commit a local folder is assessed at.** Not the branch that happens to be checked out. A local folder is assessed
 at its main branch as it last fetched it: the most recently updated of `origin/HEAD`, `origin/main`, `origin/master` and

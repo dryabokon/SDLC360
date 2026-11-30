@@ -251,6 +251,15 @@ def make_handler(runs_dir: Path, cache_dir: Path):
                     return self._json({"prompt": handoff.handoff(runs_dir / run, fid or None)})
                 except KeyError:
                     return self._json({"error": f"{fid} is not an open finding of this run"}, 404)
+            if path in ("/api/findings", "/api/verify"):  # for a coding agent: the open findings in order; before vs after
+                hq = parse_qs(urlparse(self.path).query)
+                names = [hq.get(k, [""])[0] for k in (("run",) if path == "/api/findings" else ("before", "after"))]
+                if not all(RUN_ID_RE.match(n) and (runs_dir / n / "report.json").is_file() for n in names):
+                    return self._json({"error": "run not found"}, 404)
+                if path == "/api/verify":
+                    return self._json(handoff.verify(runs_dir / names[0], runs_dir / names[1]))
+                rep = json.loads((runs_dir / names[0] / "report.json").read_text(encoding="utf-8"))
+                return self._json({"run": names[0], "findings": handoff.findings(rep, handoff.skill_verdicts(runs_dir / names[0], rep))})
             if path == "/api/agent":  # how a coding agent was used on the open project
                 run = parse_qs(urlparse(self.path).query).get("run", [""])[0]
                 f = runs_dir / run / "report.json"

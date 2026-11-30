@@ -2,8 +2,9 @@
 
 The prompt carries Expected, Found and What to do as the report states them, so the agent working in the assessed
 repository needs neither the report nor SDLC360. It first checks the finding against the code (the scanner reads
-files, not intent, and can be wrong), then makes one small change, one commit, and says how to re-check it.
-Which findings come first is decided here; the app only shows the text.
+files, not intent, and can be wrong), then makes one small change, one commit, and re-checks it: a new scan, compared
+with this run by `verify`. That comparison, not the agent's word, says whether a finding is closed. Which findings come
+first is decided here; the app only shows the text.
 """
 
 from __future__ import annotations
@@ -17,6 +18,9 @@ OPEN = ("fail", "partial")
 SKILL_FIRST = ("broken", "behind")  # a skill that sends the agent to files that are gone is worse than no skill: first
 SKILL_LATER = ("idle",)
 SKILL_PREFIX = "skill:"
+SKILL_DONE = "current"
+SDLC = Path(__file__).resolve().parent.parent / "sdlc.py"
+WORKING_COPY = "working-copy"  # repo.WORKING_COPY; repo is not imported here, it pulls in the scanner
 
 
 def skill_verdicts(run_dir: Path, report: dict) -> dict | None:
@@ -55,20 +59,39 @@ def _head(report: dict) -> str:
     return f"SDLC360 assessed this repository ({repo['source']}{at}, {str(report.get('generated_at', ''))[:10]})."
 
 
+def _sdlc() -> str:
+    """How the agent calls SDLC360 from the assessed repository: by its full path here, by name on the hosted app."""
+    if hosting.cloud():
+        return "python sdlc.py"
+    p = SDLC.as_posix()
+    return f'python "{p}"' if " " in p else f"python {p}"
+
+
 def _rescan(report: dict) -> str:
-    return f"python sdlc.py scan {report['repo']['source']} --no-history"
+    """The scan that sees the agent's change: a local folder as it is now, a remote repository at the pushed branch.
+    A plain scan of a local folder reads its main branch, where the change is not yet."""
+    src = report["repo"]["source"]
+    ref = "<your branch, pushed>" if hosting.is_remote(src) else WORKING_COPY
+    return f"{_sdlc()} scan {src} --ref {ref} --no-history"
+
+
+def _verify(run: str) -> str:
+    return f"{_sdlc()} handoff {run} --verify"
 
 
 STEPS = """Steps:
 1. Check the finding against the code first. SDLC360 reads files, not intent, and can be wrong. If the finding does
    not hold, stop and say why, quoting the files; change nothing.
-2. Make the smallest change that meets Expected. Follow this repository's AGENTS.md / CLAUDE.md for commits,
-   permissions and tests. One finding is one commit.
+2. Make the smallest change that meets Expected. A file that only matches what SDLC360 looks for (empty, a template,
+   a stub) does not meet it: the change must do what Expected says. Follow this repository's AGENTS.md / CLAUDE.md for
+   commits, permissions and tests. One finding is one commit.
 3. Run the project's tests; they must stay green.
-4. Report what changed, the commit, and how to re-check: {rescan} (run from SDLC360) should show {fid} as {done}."""
+4. Re-check: `{rescan}` prints the new run folder; then `{verify} <that folder>` must list {fid} under Closed
+   ({done}) and nothing under Regressed. Report what changed, the commit and that output. The re-check decides
+   whether the finding is closed, not you."""
 
 
-def check_prompt(report: dict, cid: str) -> str:
+def check_prompt(report: dict, cid: str, run: str = "<run>") -> str:
     d, c = _checks(report)[cid]
     m = c.get("method") or {}
     found = "\n".join(f"- {e}" for e in c.get("evidence") or []) or "- nothing found"
@@ -85,11 +108,11 @@ def check_prompt(report: dict, cid: str) -> str:
     ]
     if m.get("looks_at"):
         parts.append(f"How SDLC360 checks it: {m['looks_at']}" + (f"\nWhat it cannot see: {unseen}" if unseen else ""))
-    parts.append(STEPS.format(rescan=_rescan(report), fid=cid, done="Met"))
+    parts.append(STEPS.format(rescan=_rescan(report), verify=_verify(run), fid=cid, done="pass"))
     return "\n\n".join(parts)
 
 
-def skill_prompt(report: dict, s: dict) -> str:
+def skill_prompt(report: dict, s: dict, run: str = "<run>") -> str:
     why = "\n".join(f"- {w}" for w in s.get("why") or [])
     notes = "\n".join(f"- {n}" for n in s.get("notes") or [])
     parts = [
@@ -99,27 +122,97 @@ def skill_prompt(report: dict, s: dict) -> str:
         f"Found:\n{why}" + (f"\nNotes:\n{notes}" if notes else ""),
         f"What to do: {s['do']}",
     ]
-    parts.append(STEPS.format(rescan=_rescan(report), fid=f"the skill {s['name']}", done="Up to date"))
+    parts.append(STEPS.format(rescan=_rescan(report), verify=_verify(run), fid=SKILL_PREFIX + s["name"], done=SKILL_DONE))
     return "\n\n".join(parts)
 
 
-def prompt(report: dict, fid: str, verdicts: dict | None = None) -> str:
+def prompt(report: dict, fid: str, verdicts: dict | None = None, run: str = "<run>") -> str:
     """The prompt for one finding: a check id (`hyg.lint`) or `skill:<name>`. KeyError when the run has no such finding."""
     if fid.startswith(SKILL_PREFIX):
         name = fid[len(SKILL_PREFIX) :]
         s = next((x for x in (verdicts or {}).get("skills") or [] if x["name"] == name), None)
         if s is None:
             raise KeyError(fid)
-        return skill_prompt(report, s)
+        return skill_prompt(report, s, run)
     checks = _checks(report)
     if fid not in checks or checks[fid][1].get("status") not in OPEN:
         raise KeyError(fid)
-    return check_prompt(report, fid)
+    return check_prompt(report, fid, run)
 
 
 def handoff(run_dir: Path, fid: str | None = None, top: int = 5) -> str:
     """The prompt for one finding, or for the first `top` findings, separated by a line of dashes."""
-    report = json.loads((run_dir / "report.json").read_text(encoding="utf-8"))
+    report = _load(run_dir)
     verdicts = skill_verdicts(run_dir, report)
     ids = [fid] if fid else [f["id"] for f in findings(report, verdicts)[:top]]
-    return "\n\n-----\n\n".join(prompt(report, i, verdicts) for i in ids)
+    return "\n\n-----\n\n".join(prompt(report, i, verdicts, run_dir.name) for i in ids)
+
+
+def _load(run_dir: Path) -> dict:
+    return json.loads((run_dir / "report.json").read_text(encoding="utf-8"))
+
+
+GROUPS = (
+    ("regressed", "Regressed"),
+    ("closed", "Closed"),
+    ("improved", "Improved"),
+    ("changed", "Changed, a person looks"),
+    ("still_open", "Still open"),
+)
+
+
+def _group(before: str, after: str, open_: tuple, done: str, worse: tuple) -> str | None:
+    if before in open_:
+        if after == done:
+            return "closed"
+        if (before, after) == ("fail", "partial"):
+            return "improved"
+        return "still_open" if after in open_ else "changed"
+    return "regressed" if before == done and after in worse else None
+
+
+def verify(before: Path, after: Path) -> dict:
+    """Finding by finding, what changed between a run and a later scan of the same repository: the verdict of record on
+    an agent's change. closed: open, now met. improved: not met, now partially met. still_open. changed: open, now
+    neither met nor open (no longer applies, awaiting review), a person looks. regressed: met, now open. A closed check
+    carries what SDLC360 cannot see, for the person who checks that the change is more than a file that matches."""
+    b, a = _load(before), _load(after)
+    out: dict = {"before": before.name, "after": after.name, "source": b["repo"]["source"]}
+    out["same_source"] = b["repo"]["source"] == a["repo"]["source"]
+    out.update({k: [] for k, _ in GROUPS})
+    now = _checks(a)
+    for cid, (_, c) in _checks(b).items():
+        if cid not in now:
+            continue
+        t = now[cid][1]
+        key = _group(c["status"], t["status"], OPEN, "pass", OPEN)
+        if key is None:
+            continue
+        item = {"id": cid, "title": c["title"], "before": c["status"], "after": t["status"]}
+        m = t.get("method") or {}
+        unseen = " ".join(x for x in (m.get("limits"), m.get("known_gap")) if x)
+        if key == "closed" and unseen:
+            item["cannot_see"] = unseen
+        out[key].append(item)
+    vb = {x["name"]: x for x in (skill_verdicts(before, b) or {}).get("skills") or []}
+    va = {x["name"]: x for x in (skill_verdicts(after, a) or {}).get("skills") or []}
+    for name, x in vb.items():
+        if name in va:
+            key = _group(x["verdict"], va[name]["verdict"], SKILL_FIRST + SKILL_LATER, SKILL_DONE, SKILL_FIRST)
+            if key:
+                out[key].append({"id": SKILL_PREFIX + name, "title": f"skill {name}", "before": x["verdict"], "after": va[name]["verdict"]})
+    return out
+
+
+def verify_text(v: dict) -> str:
+    """`verify` as the agent reports it: regressions first, then what closed."""
+    lines = [f"{v['source']}: {v['before']} -> {v['after']}"]
+    if not v["same_source"]:
+        lines.append("WARNING: the two runs are of different sources; compare two runs of one repository.")
+    for key, name in GROUPS:
+        lines.append(f"{name}: {len(v[key])}")
+        for i in v[key]:
+            lines.append(f"  {i['id']:32s} {i['before']} -> {i['after']}  {i['title']}")
+            if i.get("cannot_see"):
+                lines.append(f"      check by hand, SDLC360 cannot see: {i['cannot_see']}")
+    return "\n".join(lines)

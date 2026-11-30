@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **The agent's fix is checked by a re-scan, not by the agent.** `python sdlc.py handoff <before> --verify <after>`
+  (and `/api/verify`) sorts every finding: regressed, closed, improved, changed, still open; exit 1 on a regression. A
+  closed check says what SDLC360 cannot see, so a person can tell a real change from a file that only matches. The
+  prompt's re-check scan was wrong for a local folder: it read the main branch, where the agent's change is not yet.
+  It now scans `--ref working-copy` (a remote repository: the pushed branch), and calls SDLC360 by its full path.
+  The prompt also says a stub file does not meet a check. `/api/findings` lists the open findings in order. The loop
+  and the text to give the agent: `docs/agent-api.md`.
+
 - **One checklist, no profiles.** The standard list is the only one. The profile picker, Save, Save as new, Delete,
   Apply to open run, the `--profile` flags and the `/api/profiles` routes are gone. The Criteria page is read-only.
 - **Quotes and secrets.** The secrets check reports a generic secret by its length only, never its first characters.

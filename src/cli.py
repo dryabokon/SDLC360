@@ -95,12 +95,20 @@ def cmd_attach(a: argparse.Namespace) -> int:
 
 def cmd_handoff(a: argparse.Namespace) -> int:
     """Print the prompt for a coding agent to fix one finding of a run, or the first --top ones."""
-    from .handoff import findings, handoff, skill_verdicts
+    from .handoff import findings, handoff, skill_verdicts, verify, verify_text
 
-    run = Path(a.run) if Path(a.run).is_dir() else Path(a.runs_dir) / a.run
-    if not (run / "report.json").is_file():
-        print(f"no run {a.run}", file=sys.stderr)
-        return 2
+    def find(r: str) -> Path:
+        return Path(r) if Path(r).is_dir() else Path(a.runs_dir) / r
+
+    run = find(a.run)
+    for r in (run, find(a.verify)) if a.verify else (run,):
+        if not (r / "report.json").is_file():
+            print(f"no run {r.name}", file=sys.stderr)
+            return 2
+    if a.verify:
+        v = verify(run, find(a.verify))
+        print(verify_text(v))
+        return 1 if v["regressed"] or not v["same_source"] else 0
     if a.list:
         import json
 
@@ -178,6 +186,7 @@ def main(argv: list[str] | None = None) -> int:
     ho.add_argument("--check", help="one finding: a check id (hyg.lint) or skill:<name>; default: the first --top ones")
     ho.add_argument("--top", type=int, default=5, help="how many findings, in the order to fix them (default 5)")
     ho.add_argument("--list", action="store_true", help="list the open findings in that order instead")
+    ho.add_argument("--verify", metavar="AFTER", help="a later run of the same repository: what closed, what regressed (exit 1 on a regression)")
     ho.set_defaults(func=cmd_handoff)
 
     sv = sub.add_parser("serve", parents=[common], help="local web app: choose projects, scan, browse")
