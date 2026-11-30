@@ -164,6 +164,15 @@ def test_endpoint(run, tmp_path):
         assert r.status == 200 and "<script" not in body  # a browser and curl read the same text
         assert 'class="brand"' in body and "--surface" in head  # the app's header and styles, not a page of its own
         assert f"http://127.0.0.1:{port}/api/findings?repo=" in page and f"curl -s http://127.0.0.1:{port}/guide" in page
+        for tab in ("overview", "agent", "you", "architecture", "api"):  # every tab in a row for the agent
+            assert f'data-tab="{tab}"' in body
+        c.request("GET", "/guide", headers={"Sec-Fetch-Mode": "navigate"})  # a browser: the Guide page of the app
+        r = c.getresponse()
+        r.read()
+        assert r.status == 302 and r.getheader("Location") == "/#guide"
+        c.request("GET", "/")
+        app = c.getresponse().read().decode("utf-8")
+        assert 'id="g-agent"' in app and f"http://127.0.0.1:{port}/api/findings?repo=" in app and "<!--__GUIDE__-->" not in app
     finally:
         httpd.shutdown()
 

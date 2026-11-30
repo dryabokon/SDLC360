@@ -301,13 +301,29 @@ select:focus,.txt:focus,.inl:focus{outline:2px solid var(--series-1);outline-off
 @media (max-width:1100px){.dimgrid{grid-template-columns:1fr}.detail{position:static;max-height:none}.ov{grid-template-columns:1fr 1fr}.ov>.card:last-child{grid-column:1/-1}.fill,.dyn{height:auto}
   .ov>.card,.dyn>.card{min-height:380px}.dyn{grid-template-columns:1fr;grid-template-rows:none}.cols2{grid-template-columns:1fr}}
 @media (max-width:720px){.ov{grid-template-columns:1fr}.minis{grid-template-columns:1fr}.panel{width:calc(100vw - 32px)}}
+/* the Guide (guide.html): a page of the app like Criteria, one section per tab; /guide shows every section in a row */
+body.guide{display:block;height:auto}
+.guide-main{padding:12px 16px 24px}
+.gsec{display:flex;flex-direction:column;gap:12px}.gsec[hidden]{display:none}.guide-main .gsec+.gsec{margin-top:24px}
+.gsec p{margin:6px 0}.gsec h2{font-size:16px;margin:0 0 6px}.gsec h3{margin-bottom:6px}
+.guide-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1000px){.guide-cols{grid-template-columns:1fr}}
+.guide-steps{margin:4px 0;padding-left:20px}.guide-steps li{margin:6px 0;line-height:1.5}
+.gsec .prompt-text{max-height:none;margin:6px 0}
+.gsec .cktab tbody tr{cursor:default}.gsec .cktab tbody tr:hover td{background:none}
+.gsec .cktab td:nth-child(2) code{word-break:break-all}
+.arch{width:100%;max-width:1100px;height:auto;margin:6px auto 0;display:block}
+.arch .bx{fill:var(--bg);stroke:var(--line);stroke-width:1.5}.arch .bx.app{stroke:var(--series-1);stroke-width:2}
+.arch .tt{fill:var(--text);font-size:14px;font-weight:600}.arch .st{fill:var(--muted);font-size:11.5px}
+.arch .lb{fill:var(--muted);font-size:11.5px}.arch .ln{fill:none;stroke:var(--axis);stroke-width:1.5}
+.arch .ln.dash{stroke-dasharray:5 4}.arch .ah{fill:var(--axis)}
 </style>
 </head>
 <body>
 <header class="brand">
   <a class="logo" href="#assessment/overview" id="home" title="SDLC 360°: overview of the open project"><b>SDLC 360°:</b><span class="what">AI-readiness of a project repo</span></a>
   <span class="spacer"></span>
-  <a class="bbtn" id="guide-btn" href="/guide" target="_blank" style="text-decoration:none" title="How to use SDLC 360°, for you and for your coding agent: the same page">Guide</a>
+  <button type="button" class="bbtn" id="guide-btn" title="How to use SDLC 360° with a coding agent in your repository; the agent reads the same text at /guide"><span>Guide</span></button>
   <button type="button" class="bbtn" id="crit-btn" title="Assessment criteria: which capabilities count, how critical they are, and the numbers they are accepted at"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Criteria</span></button>
   <button class="bbtn ico" id="theme" type="button" aria-label="Toggle theme"></button>
 </header>
@@ -353,6 +369,10 @@ select:focus,.txt:focus,.inl:focus{outline:2px solid var(--series-1);outline-off
 <section class="view" id="v-capabilities">
   <nav class="subnav" id="cap-nav"></nav>
   <div class="pane" id="cap-pane"></div>
+</section>
+<section class="view" id="v-guide">
+  <nav class="subnav" id="guide-nav"></nav>
+  <div class="pane" id="guide-pane"><!--__GUIDE__--></div>
 </section>
 <section class="view" id="v-empty"><div class="empty" id="empty"></div></section>
 <div id="tip" role="tooltip"></div>
@@ -403,19 +423,26 @@ function bindDim(node, d) { node.addEventListener("mouseenter", (e) => showTip(e
   node.addEventListener("mouseleave", hideTip); node.addEventListener("click", () => { hideTip(); go("assessment", d.id); }); }
 
 /* ---------- routing: #assessment/<sub> | #criteria (the settings and the calibration; #capabilities before 0.6) ---------- */
-let state = { view: "assessment", sub: "overview" };
-function go(view, sub) { state.view = view; if (sub) state.sub = sub; history.replaceState(null, "", view === "capabilities" ? "#criteria" : `#assessment/${state.sub}`); render(); }
+let state = { view: "assessment", sub: "overview", guide: "overview" };  // guide: the open tab of the Guide page
+function go(view, sub) { state.view = view; if (sub) state[view === "guide" ? "guide" : "sub"] = sub;
+  history.replaceState(null, "", view === "capabilities" ? "#criteria" : view === "guide" ? `#guide/${state.guide}` : `#assessment/${state.sub}`); render(); }
 (function parseHash() { const [v, s] = location.hash.slice(1).split("/"); if (v === "assessment") state.view = v;
+  if (v === "guide") { state.view = v; if (s) state.guide = s; return; }
   if (v === "criteria" || v === "capabilities" || v === "calibration") state.view = "capabilities"; if (s) state.sub = s; })();
 $("#crit-btn").onclick = () => go(state.view === "capabilities" ? "assessment" : "capabilities");
+$("#guide-btn").onclick = () => go(state.view === "guide" ? "assessment" : "guide");
 $("#crit-back").onclick = () => go("assessment");
 $("#home").onclick = (e) => { e.preventDefault(); if (REPORT) go("assessment", "overview"); };
+document.addEventListener("click", (e) => { const a = e.target.closest("[data-guide-tab]"); if (!a) return;  // a link to a tab of the Guide
+  e.preventDefault(); e.stopPropagation(); go("guide", a.dataset.guideTab); });
 const PAGES = {
   capabilities: ["Assessment criteria", "Which capabilities count, how critical they are, and the numbers they are accepted at. Saved as a profile."],
+  guide: ["Guide", "How to use SDLC 360° with a coding agent in your repository. The agent reads the same text at /guide."],
 };
 function context() {  // the second header row: the open project (a selector), or the page that is open
   const page = PAGES[state.view];
-  $("#crit-btn").classList.toggle("on", state.view === "capabilities"); $("#crit-btn").hidden = MODE !== "app"; $("#guide-btn").hidden = MODE !== "app";
+  $("#crit-btn").classList.toggle("on", state.view === "capabilities"); $("#crit-btn").hidden = MODE !== "app";
+  $("#guide-btn").classList.toggle("on", state.view === "guide"); $("#guide-btn").hidden = MODE !== "app";
   $("#crit-back").hidden = !page || !REPORT;
   $("#picker").hidden = !!page; $("#page-name").hidden = !page;
   if (page) { $("#page-name").textContent = page[0]; $("#proj-meta").textContent = page[1]; return; }
@@ -429,15 +456,22 @@ function context() {  // the second header row: the open project (a selector), o
   $("#proj-meta").classList.toggle("stale", !!ref.stale);
 }
 
-const VIEWS = ["assessment", "capabilities", "empty"];
-const FREE_VIEWS = ["capabilities"];  // works without an open report
+const VIEWS = ["assessment", "capabilities", "guide", "empty"];
+const FREE_VIEWS = ["capabilities", "guide"];  // works without an open report
+function renderGuide() {  // the sections of guide.html, one per tab, already in the page
+  const secs = [...document.querySelectorAll("#guide-pane .gsec")];
+  if (!secs.some((s) => s.dataset.tab === state.guide)) state.guide = "overview";
+  $("#guide-nav").innerHTML = secs.map((s) => `<button data-s="${s.dataset.tab}" class="${s.dataset.tab === state.guide ? "on" : ""}">${esc(s.dataset.title)}</button>`).join("");
+  $("#guide-nav").querySelectorAll("button[data-s]").forEach((b) => b.onclick = () => go("guide", b.dataset.s));
+  secs.forEach((s) => s.hidden = s.dataset.tab !== state.guide);
+}
 function render() {
   hideTip();
   if (!REPORT && !FREE_VIEWS.includes(state.view)) { showEmpty(); return; }
   context();
   for (const v of VIEWS) $("#v-" + v).classList.toggle("on", v === state.view);
   $("#cap-bar").classList.toggle("hidden", state.view !== "capabilities");
-  if (state.view === "capabilities") renderCapabilitiesView(); else renderAssessment();
+  if (state.view === "capabilities") renderCapabilitiesView(); else if (state.view === "guide") renderGuide(); else renderAssessment();
 }
 
 const VERDICT = { pass: ["Met", "pass"], partial: ["Partially met", "partial"], fail: ["Not met", "fail"], na: ["Not applicable", "na"], review: ["Awaiting review", "review"] };
@@ -1187,7 +1221,7 @@ const promptBox = (url, label, steps) => `<div class="prompt" data-prompt-url="$
   <details><summary>Show prompt</summary><pre class="prompt-text">Loading…</pre></details></div>`;
 const handoffBtn = (id) => MODE === "app" && CURRENT_RUN
   ? promptBox(`/api/handoff?run=${encodeURIComponent(CURRENT_RUN)}&id=${encodeURIComponent(id)}`, "Prompt for Claude Code")
-    + `<div class="muted" style="font-size:12px;margin-top:6px">Or tell Claude Code in your project: <code>SDLC 360 runs at ${esc(location.origin)}. Read ${esc(location.origin)}/guide first, then fix ${esc(id)}.</code> <a href="/guide" target="_blank">Guide</a></div>` : "";
+    + `<div class="muted" style="font-size:12px;margin-top:6px">Or tell Claude Code in your project: <code>SDLC 360 runs at ${esc(location.origin)}. Read ${esc(location.origin)}/guide first, then fix ${esc(id)}.</code> <a class="lnk" href="#guide/you" data-guide-tab="you">Guide</a></div>` : "";
 function fillPrompts() {
   document.querySelectorAll("[data-prompt-url]").forEach((box) => {
     const text = box.querySelector(".prompt-text");
@@ -1308,7 +1342,7 @@ function showEmpty() {
   $("#empty").innerHTML = `<h2>Assess a repository</h2>Point the assessment at a GitHub repository (<code>https://github.com/owner/repo</code> or <code>owner/repo</code>)
     or a local folder that is a git repository. Each scan is stored as a run under <code>runs/</code>.
     <div style="margin-top:14px;display:flex;gap:8px;justify-content:center"><button class="icon-btn pri" type="button" id="empty-add">Add project</button>
-    <a class="icon-btn" href="/guide" style="text-decoration:none">How it works</a></div>`;
+    <button class="icon-btn" type="button" data-guide-tab="overview">How it works</button></div>`;
   $("#empty-add").onclick = (e) => { e.stopPropagation(); panel.classList.add("on"); $("#target").focus(); };
 }
 

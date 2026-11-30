@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Guide is a page of the app**, like Criteria: tabs Overview, For the agent, For you, Architecture (a diagram of
+  who talks to whom), API, and **Back to assessment**. A browser opening `/guide` goes to it (`/#guide`); an agent's
+  `curl` still gets the same text plain, every tab in a row. The agent's tab adds how to report a wrong finding.
+
 - **Re-assess working copy** next to Re-assess in the project list (local folders): assesses the folder as it is
   now, the checked-out branch and uncommitted changes included, so a coding agent's change shows. Re-assess reads the
   main branch.

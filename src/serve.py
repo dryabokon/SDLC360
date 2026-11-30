@@ -209,8 +209,14 @@ def make_handler(runs_dir: Path, cache_dir: Path):
                 return
             path = urlparse(self.path).path.rstrip("/") or "/"
             if path == "/":
-                return self._send(200, render_app().encode("utf-8"), "text/html; charset=utf-8")
-            if path == "/guide":  # how to use SDLC360: one plain page, the same for a person and a coding agent
+                return self._send(200, render_app(self._base()).encode("utf-8"), "text/html; charset=utf-8")
+            if path == "/guide":  # the Guide: a browser goes to its page in the app; an agent's curl gets the same text plain
+                if self.headers.get("Sec-Fetch-Mode") == "navigate":
+                    self.send_response(302)
+                    self.send_header("Location", "/#guide")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return None
                 return self._send(200, render_guide(self._base()).encode("utf-8"), "text/html; charset=utf-8")
             if path == "/api/projects":
                 return self._json(list_projects(runs_dir))

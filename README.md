@@ -62,5 +62,6 @@ commits only (`SDLC360_AUTHOR=all` counts everyone's) and the sessions Claude Co
 (`"cleanupPeriodDays": 90` in `~/.claude/settings.json` keeps more).
 
 To close a gap, copy the finding's prompt for Claude Code (under What to do), or tell Claude Code in your project:
-"SDLC 360 runs at http://127.0.0.1:8360. Read http://127.0.0.1:8360/guide first, then ...". The **Guide** is one page
-for you and the agent: what it can ask SDLC360 (read only) and the rules it follows.
+"SDLC 360 runs at http://127.0.0.1:8360. Read http://127.0.0.1:8360/guide first, then ...". The **Guide** (header)
+is a page of the app with tabs for you, for the agent, the architecture and the API; the agent reads the same text with
+`curl` at `/guide`.
