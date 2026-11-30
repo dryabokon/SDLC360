@@ -24,9 +24,9 @@
       <pre class="prompt-text">SDLC 360 runs at __BASE__. Read __BASE__/guide first, then: fix hyg.lint</pre>
       <p class="muted">Other things to ask after that line: "what does it say about our tests, and is it right?",
       "which critical findings are open?", "explain test.ci". One finding at a time works best.</p>
-      <p><b>3. Re-assess to see the change.</b> The agent's change is on a branch, and <b>Re-assess</b> reads the main
-      branch, so it would not see it. Instead: open the project list, under <b>Assess a project</b> enter the same
-      folder, pick <b>working copy, as it is now</b> in the branch list, <b>Assess</b>. Or:
+      <p><b>3. Re-assess to see the change.</b> Open the project list (top left) and press <b>Re-assess working
+      copy</b> on your project: it reads the folder as it is now, the agent's branch and uncommitted changes included.
+      Plain <b>Re-assess</b> reads the main branch and would not see the change. Or:
       <code>python sdlc.py scan &lt;folder&gt; --ref working-copy --no-history</code></p>
       <p><b>4. Compare.</b> Tell the agent the two run ids, or run
       <code>python sdlc.py handoff &lt;before&gt; --verify &lt;after&gt;</code>: what closed, what regressed.</p>

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Re-assess working copy** next to Re-assess in the project list (local folders): assesses the folder as it is
+  now, the checked-out branch and uncommitted changes included, so a coding agent's change shows. Re-assess reads the
+  main branch.
+
 - **Guide: one page for you and your coding agent** (`/guide`, **Guide** in the header). Plain HTML without script,
   so a browser and `curl` read the same text: what SDLC360 is, what to tell Claude Code in your project ("SDLC 360 runs
   at ...; read .../guide first, then ..."), the rules for the agent and the read-only requests it can make (projects

@@ -1208,10 +1208,12 @@ function renderProjects() {
   $("#proj-list").innerHTML = PROJECTS.length ? PROJECTS.map((p, i) => { const r = p.runs[0];
     return `<div class="proj ${current && current.source === p.source ? "on" : ""}" data-i="${i}" title="Open ${esc(p.source)}">
       <div style="min-width:0"><div class="n">${esc(isLocal(p.source) || p.source.startsWith("github.com/") ? p.name : p.name.split("/").pop())}</div><div class="d">${esc(isLocal(p.source) || p.source.startsWith("github.com/") ? srcKind(p.source) : p.source.split("/").slice(0, -1).join("/"))} · assessed ${fdate(r.generated_at)}</div></div>
-      <button class="ghost" type="button" data-rescan="${i}" title="Assess again at the latest commit">Re-assess</button><span class="s">${fmt(r.score)}</span></div>`; }).join("")
+      <span style="display:flex;gap:6px">${isLocal(p.source) && !HOSTED ? `<button class="ghost" type="button" data-rescan-wc="${i}" title="Assess the folder as it is now, uncommitted changes and the checked-out branch included: what a coding agent just changed">Re-assess working copy</button>` : ""}
+      <button class="ghost" type="button" data-rescan="${i}" title="Assess again at the latest commit of the main branch">Re-assess</button></span><span class="s">${fmt(r.score)}</span></div>`; }).join("")
     : `<div class="muted" style="padding:4px 8px 8px">Nothing assessed yet — add a project below.</div>`;
   $("#proj-list").querySelectorAll(".proj").forEach((row) => row.onclick = (e) => {
     const p = PROJECTS[+row.dataset.i]; if (e.target.closest("[data-rescan]")) { e.stopPropagation(); startScan(p.target, p.runs[0].profile); return; }
+    if (e.target.closest("[data-rescan-wc]")) { e.stopPropagation(); startScan(p.target, p.runs[0].profile, "working-copy"); return; }
     panel.classList.remove("on"); loadProject(p); });
 }
 function loadProject(p) { current = p; CURRENT_RUN = p.runs[0].id; store("sdlc360-project", p.source);
