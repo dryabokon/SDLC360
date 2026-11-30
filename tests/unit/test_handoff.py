@@ -42,44 +42,14 @@ def test_a_check_prompt_carries_expected_found_and_what_to_do(run):
     c = next(c for d in rep["dimensions"] for c in d["checks"] if c["id"] == "hyg.lint")
     p = handoff.prompt(rep, "hyg.lint")
     assert f"Expected: {c['title']}" in p and c["recommendation"] in p and f"- {c['evidence'][0]}" in p
-    assert "Check the finding against the code first" in p and "must list hyg.lint under Closed" in p
-    assert handoff._rescan(rep) in p and handoff._rescan(rep).endswith("--ref working-copy --no-history")  # main would not see the change
-    assert f"handoff {run.name} --verify" in handoff.handoff(run, "hyg.lint")
+    assert "Check the finding against the code first" in p and "on a branch, not on the main branch" in p
+    assert "Do not run SDLC360 yourself" in p and "whether hyg.lint is closed" in p and "sdlc.py scan" not in p  # it only reads
 
 
 def test_a_skill_prompt_names_what_is_gone(run):
     rep = _report(run)
     p = handoff.prompt(rep, "skill:deploy", handoff.skill_verdicts(run, rep))
-    assert "app/deploy.py" in p and "is judged broken" in p and "must list skill:deploy under Closed" in p
-
-
-def test_a_remote_repository_is_rechecked_at_the_pushed_branch():
-    rep = {"repo": {"source": "github.com/o/r"}}
-    assert handoff._rescan(rep).endswith("scan github.com/o/r --ref <your branch, pushed> --no-history")
-
-
-def test_a_windows_path_is_quoted_for_the_agents_shell():
-    assert 'scan "D:\\src\\DTC" --ref working-copy' in handoff._rescan({"repo": {"source": "D:\\src\\DTC"}})
-
-
-def test_the_brief_has_the_findings_in_order_and_the_progress_of_later_runs(run, tmp_path):
-    b = handoff.brief(run)
-    assert [f["id"] for f in b["findings"]][:1] == ["skill:deploy"] and b["progress"] is None and b["rechecks"] == 0
-    assert next(f for f in b["findings"] if f["id"] == "hyg.lint")["aspect"]
-    text = handoff.brief_text(b, "http://127.0.0.1:8360")
-    assert f"curl -s http://127.0.0.1:8360/agent/{run.name}/<id>" in text and "never on its main branch" in text
-    assert "| 1 | `skill:deploy` |" in text and b["verify"] in text and "No re-check yet." in text
-    source = _report(run)["repo"]["source"]
-    (handoff.Path(source) / "app" / "deploy.py").write_text("", encoding="utf-8")
-    after = run_scan(source, ref="working-copy", history_points=0, runs_dir=run.parent, cache_dir=tmp_path / "cache")
-    b = handoff.brief(run)
-    assert b["rechecks"] == 1 and b["progress"]["after"] == after.name and "skill:deploy" in [i["id"] for i in b["progress"]["closed"]]
-    assert handoff.later_runs(after) == []
-    plain = run_scan(source, history_points=0, runs_dir=run.parent, cache_dir=tmp_path / "cache")  # a re-assessment of main
-    assert plain.name > after.name and handoff.later_runs(run) == [after]  # not the agent's work: not progress
-    sha = _report(run)["repo"]["head"]["sha"]
-    pinned = run_scan(source, ref=sha, history_points=0, runs_dir=run.parent, cache_dir=tmp_path / "cache")  # a calibration pin
-    assert pinned.name > plain.name and handoff.later_runs(run) == [after]  # the same commit: nothing the agent did
+    assert "app/deploy.py" in p and "is judged broken" in p and "whether skill:deploy is closed" in p
 
 
 def test_verify_warns_when_the_scanner_changed_between_the_runs(run, tmp_path):
@@ -181,22 +151,12 @@ def test_endpoint(run, tmp_path):
         code, d = call(f"/verify?before={run.name}&after={run.name}")
         assert code == 200 and d["regressed"] == [] and d["closed"] == []
         assert call(f"/verify?before={run.name}&after=nope")[0] == 404
-        code, d = call(f"/brief?run={run.name}")
-        assert code == 200 and d["findings"][0]["id"] == "skill:deploy"
         port = httpd.server_address[1]
-
-        def get(path, accept="*/*"):
-            c = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
-            c.request("GET", path, headers={"Accept": accept})
-            r = c.getresponse()
-            return r.status, r.getheader("Location"), r.read().decode("utf-8")
-
-        code, _, text = get(f"/agent/{run.name}")  # curl or an agent's fetch: the brief as text
-        assert code == 200 and text.startswith("# SDLC360") and f"http://127.0.0.1:{port}/agent/{run.name}/<id>" in text
-        assert get(f"/agent/{run.name}", "text/html,*/*")[:2] == (302, f"/?run={run.name}#assessment/fix")  # a browser: the app
-        assert get(f"/agent/{run.name}?as=text", "text/html")[0] == 200
-        code, _, text = get(f"/agent/{run.name}/hyg.lint")
-        assert code == 200 and "Fix exactly one finding: hyg.lint" in text
-        assert get(f"/agent/{run.name}/no.such")[0] == 404 and get("/agent/nope")[0] == 404
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
+        c.request("GET", "/guide")
+        r = c.getresponse()
+        page = r.read().decode("utf-8")
+        assert r.status == 200 and "<script" not in page  # a browser and curl read the same text
+        assert f"http://127.0.0.1:{port}/api/findings?run=" in page and f"curl -s http://127.0.0.1:{port}/guide" in page
     finally:
         httpd.shutdown()

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to use SDLC 360°</title>
+<!-- One page for a person and a coding agent: plain HTML, no script, so a browser and curl read the same text. -->
+<style>
+:root{--bg:#fff;--ink:#1d1d1f;--ink-2:#555;--line:#ddd;--fill:#f4f4f5;--link:#1f5fbf}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--ink:#e8e8e8;--ink-2:#aaa;--line:#333;--fill:#1d1d1f;--link:#7fb0ff}}
+body{background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0}
+main{max-width:860px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+p,li{color:var(--ink)}.muted{color:var(--ink-2)}a{color:var(--link)}
+code,pre{font:12.5px/1.5 ui-monospace,Consolas,monospace;background:var(--fill);border-radius:4px}
+code{padding:1px 4px}pre{padding:10px 12px;overflow-x:auto;border:1px solid var(--line);white-space:pre-wrap}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-top:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--ink-2);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>How to use SDLC 360°</h1>
+<p class="muted">The same page for a person and a coding agent. <a href="/">Back to the app</a></p>
+
+<p>SDLC 360° assesses a git repository against a checklist of engineering capabilities in nine aspects (documentation,
+AI harness, skills, code review, tests, code quality, CI/CD, security, LLM usage). Each scan is a <b>run</b>. In a run,
+every check is Met, Partially met, Not met, Not applicable or Awaiting review, with the evidence found, what is expected
+and what to do. SDLC 360° reads files and git history; it never changes the repository it assesses.</p>
+
+<h2>For a person: ask your coding agent</h2>
+<p>In your project, tell Claude Code (or another agent):</p>
+<pre>SDLC 360 runs at __BASE__. Read __BASE__/guide first, then: &lt;what you want&gt;</pre>
+<p>For example, after that line:</p>
+<ul>
+<li>"What does it say about our tests, and is it right?"</li>
+<li>"Which critical findings are open?"</li>
+<li>"Take the finding <code>hyg.lint</code> and fix it."</li>
+</ul>
+<p>The agent only reads. You assess and re-assess in the app, and the new run says whether a fix closed a finding.</p>
+
+<h2>For a coding agent: rules</h2>
+<ul>
+<li>Read only: use the GET requests below with <code>curl -s</code>. Do not start scans or change anything through
+SDLC 360 (its POST requests are for the person), and never write into its folder.</li>
+<li>SDLC 360 reads files, not intent, and can be wrong. Before acting on a finding, check it against the code. If it
+does not hold, say why, quoting the files.</li>
+<li>Decisions about people and process (who approves changes, policy, architecture) belong to the person.</li>
+<li>A file that only matches what SDLC 360 looks for (empty, a template, a stub) does not meet a check.</li>
+<li>Name findings by their id, such as <code>test.ci</code>. You do not decide that a finding is closed: after a
+change, ask the person to re-assess.</li>
+<li>If your fetch tool summarises pages, read this page in full: <code>curl -s __BASE__/guide</code></li>
+</ul>
+
+<h2>What you can ask</h2>
+<table>
+<thead><tr><th>Question</th><th>Request</th><th>Answer (JSON)</th></tr></thead>
+<tbody>
+<tr><td>Which repositories were assessed, and their runs?</td><td><code>GET __BASE__/api/projects</code></td>
+<td><code>[{source, name, runs: [{id, generated_at, score}]}]</code>, newest run first. Find yours by <code>source</code>:
+the local folder path, or <code>github.com/owner/repo</code>.</td></tr>
+<tr><td>What is open in my repository, in the order to fix it?</td><td><code>GET __BASE__/api/findings?run=&lt;run&gt;</code></td>
+<td><code>{run, findings: [{id, kind, title, status}]}</code></td></tr>
+<tr><td>One finding in full</td><td><code>GET __BASE__/api/handoff?run=&lt;run&gt;&amp;id=&lt;finding&gt;</code></td>
+<td><code>{prompt}</code>: Expected, Found, What to do, how SDLC 360 checks it and what it cannot see, the steps.</td></tr>
+<tr><td>The whole assessment</td><td><code>GET __BASE__/api/runs/&lt;run&gt;</code></td>
+<td>Every aspect and check: <code>status</code>, <code>evidence</code>, <code>recommendation</code>, <code>method</code>
+(how it is judged), the quotes it rests on.</td></tr>
+<tr><td>The checklist itself</td><td><code>GET __BASE__/api/criteria</code></td>
+<td>Every capability, how critical it is and how it is judged.</td></tr>
+<tr><td>What changed between two runs?</td><td><code>GET __BASE__/api/verify?before=&lt;run&gt;&amp;after=&lt;run&gt;</code></td>
+<td><code>regressed</code>, <code>closed</code>, <code>improved</code>, <code>changed</code>, <code>still_open</code>;
+<code>same_scanner</code> is false when SDLC 360 itself changed between them.</td></tr>
+</tbody>
+</table>
+<p>Statuses: <code>pass</code> Met, <code>partial</code> Partially met, <code>fail</code> Not met, <code>na</code> Not
+applicable, <code>review</code> Awaiting review. Finding ids: <code>&lt;aspect&gt;.&lt;name&gt;</code> for a check,
+<code>skill:&lt;name&gt;</code> for a skill of the project. A run id is the run's folder name, such as
+<code>20261130-101850_DTC</code>.</p>
+
+<h2>Example</h2>
+<pre>curl -s __BASE__/api/projects
+curl -s "__BASE__/api/findings?run=&lt;run&gt;"
+curl -s "__BASE__/api/handoff?run=&lt;run&gt;&amp;id=test.ci"</pre>
+</main>
+</body>
+</html>

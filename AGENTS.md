@@ -21,7 +21,7 @@ Read `README.md` first, then `docs/architecture.md`.
 - scan: `python sdlc.py scan <url|owner/repo|path> [--no-history] [--ref <branch>|working-copy] [--forge github|gitlab|azure]`;
   a local folder is assessed at its main branch (the most recently updated of origin/HEAD, main, master, develop) from a
   throw-away shared clone, not at whatever is checked out
-- hand a finding to an agent in the assessed repository: `python sdlc.py handoff <run-id> [--list | --check <id> | --verify <later-run>]` (`src/handoff.py`, `docs/agent-api.md`)
+- hand a finding to an agent in the assessed repository: `python sdlc.py handoff <run-id> [--list | --check <id> | --verify <later-run>]` (`src/handoff.py`); what an agent in another repository can ask the app: `src/guide.html` at `/guide`
 - calibrate: `python sdlc.py calibrate [--latest]` (the app's refresh button is `--latest`: moves the pins; writes `runs/calibrations/<id>.json`)
 - tests: `.venv/Scripts/python -m pytest --cov` (Linux/macOS: `.venv/bin/...`)
 - lint, format, types: `.venv/Scripts/ruff check .`, `.venv/Scripts/ruff format .`, `.venv/Scripts/mypy`

@@ -2,24 +2,18 @@
 
 ## Unreleased
 
-- **Fix with an agent: one page to start from.** A new tab of the assessment gives one line for Claude Code: "Read
-  http://127.0.0.1:8360/agent/<run> and follow it." The same address opens this tab in a browser and gives the agent a
-  markdown brief: rules (a new branch, check the finding first, decisions about people stay with people, no stubs, one
-  finding per commit), the commands to re-check and verify, and the findings in order. `/agent/<run>/<finding>` is one
-  prompt as text. The tab shows the progress: the newest later run of the repository against this one. `/api/brief`.
-  Windows paths in the commands are quoted, so an agent's bash keeps the backslashes. Two scans in one second no
-  longer share a run folder (the second wrote over the first): the later one takes the next free second.
-  Progress counts only the agent's re-checks (the working copy, or another branch or commit), not a re-assessment of
-  main or a calibration at the same commit, and warns when SDLC360 itself changed between the runs. Opened from
-  `/agent/<run>`, the app drops `?run=` from the address, and another project opens at its overview.
-
-- **The agent's fix is checked by a re-scan, not by the agent.** `python sdlc.py handoff <before> --verify <after>`
-  (and `/api/verify`) sorts every finding: regressed, closed, improved, changed, still open; exit 1 on a regression. A
-  closed check says what SDLC360 cannot see, so a person can tell a real change from a file that only matches. The
-  prompt's re-check scan was wrong for a local folder: it read the main branch, where the agent's change is not yet.
-  It now scans `--ref working-copy` (a remote repository: the pushed branch), and calls SDLC360 by its full path.
-  The prompt also says a stub file does not meet a check. `/api/findings` lists the open findings in order. The loop
-  and the text to give the agent: `docs/agent-api.md`.
+- **Guide: one page for you and your coding agent** (`/guide`, **Guide** in the header). Plain HTML without script,
+  so a browser and `curl` read the same text: what SDLC360 is, what to tell Claude Code in your project ("SDLC 360 runs
+  at ...; read .../guide first, then ..."), the rules for the agent and the read-only requests it can make (projects
+  and runs, open findings in order, one finding in full, the whole run, the checklist, two runs compared). The agent
+  only reads: the finding's prompt no longer tells it to run a scan; it works on a branch, leaves decisions about people
+  and process to you, and you re-assess. `/api/findings` lists a run's open findings in order.
+- **Two runs compared** (`python sdlc.py handoff <before> --verify <after>`, `/api/verify`): every finding as regressed,
+  closed, improved, changed or still open; exit 1 on a regression. A closed check says what SDLC360 cannot see, so you
+  can tell a real change from a file that only matches, and a warning says when SDLC360 itself changed between the
+  runs. To see a change before it is committed to main, assess the folder with `--ref working-copy`.
+- **Two scans in one second no longer share a run folder** (the second wrote over the first): the later one takes the
+  next free second.
 
 - **One checklist, no profiles.** The standard list is the only one. The profile picker, Save, Save as new, Delete,
   Apply to open run, the `--profile` flags and the `/api/profiles` routes are gone. The Criteria page is read-only.
