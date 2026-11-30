@@ -1,5 +1,6 @@
 """A finding handed to a coding agent: the prompt is built from the run alone, broken skills come first."""
 
+import http.client
 import json
 import threading
 import urllib.error
@@ -42,7 +43,7 @@ def test_a_check_prompt_carries_expected_found_and_what_to_do(run):
     p = handoff.prompt(rep, "hyg.lint")
     assert f"Expected: {c['title']}" in p and c["recommendation"] in p and f"- {c['evidence'][0]}" in p
     assert "Check the finding against the code first" in p and "must list hyg.lint under Closed" in p
-    assert f"scan {rep['repo']['source']} --ref working-copy --no-history" in p  # main branch would not see the change
+    assert handoff._rescan(rep) in p and handoff._rescan(rep).endswith("--ref working-copy --no-history")  # main would not see the change
     assert f"handoff {run.name} --verify" in handoff.handoff(run, "hyg.lint")
 
 
@@ -55,6 +56,25 @@ def test_a_skill_prompt_names_what_is_gone(run):
 def test_a_remote_repository_is_rechecked_at_the_pushed_branch():
     rep = {"repo": {"source": "github.com/o/r"}}
     assert handoff._rescan(rep).endswith("scan github.com/o/r --ref <your branch, pushed> --no-history")
+
+
+def test_a_windows_path_is_quoted_for_the_agents_shell():
+    assert 'scan "D:\\src\\DTC" --ref working-copy' in handoff._rescan({"repo": {"source": "D:\\src\\DTC"}})
+
+
+def test_the_brief_has_the_findings_in_order_and_the_progress_of_later_runs(run, tmp_path):
+    b = handoff.brief(run)
+    assert [f["id"] for f in b["findings"]][:1] == ["skill:deploy"] and b["progress"] is None and b["rechecks"] == 0
+    assert next(f for f in b["findings"] if f["id"] == "hyg.lint")["aspect"]
+    text = handoff.brief_text(b, "http://127.0.0.1:8360")
+    assert f"curl -s http://127.0.0.1:8360/agent/{run.name}/<id>" in text and "never on its main branch" in text
+    assert "| 1 | `skill:deploy` |" in text and b["verify"] in text and "No re-check yet." in text
+    source = _report(run)["repo"]["source"]
+    (handoff.Path(source) / "app" / "deploy.py").write_text("", encoding="utf-8")
+    after = run_scan(source, ref="working-copy", history_points=0, runs_dir=run.parent, cache_dir=tmp_path / "cache")
+    b = handoff.brief(run)
+    assert b["rechecks"] == 1 and b["progress"]["after"] == after.name and "skill:deploy" in [i["id"] for i in b["progress"]["closed"]]
+    assert handoff.later_runs(after) == []
 
 
 def _copy_with(run, tmp_path, name, statuses):
@@ -81,6 +101,18 @@ def test_verify_sorts_every_finding_and_puts_regressions_first(run, tmp_path):
     assert fails[3] in ids["still_open"] and v["same_source"]
     text = handoff.verify_text(v)
     assert text.index("Regressed: 1") < text.index("Closed: 1")
+
+
+def test_two_scans_in_one_second_get_two_runs(run, tmp_path, monkeypatch):
+    """A quick re-check must not overwrite the run it is compared with: the next free second names it."""
+    import datetime as dt
+
+    from src import runner
+
+    first = dt.datetime.strptime(run.name.split("_")[0], "%Y%m%d-%H%M%S").replace(tzinfo=dt.UTC)
+    monkeypatch.setattr(runner, "datetime", type("Frozen", (dt.datetime,), {"now": classmethod(lambda cls, tz=None: first)}))
+    again = run_scan(_report(run)["repo"]["source"], history_points=0, runs_dir=run.parent, cache_dir=tmp_path / "cache")
+    assert again != run and again.name > run.name and (run / "report.json").is_file()
 
 
 def test_verify_closes_a_skill_when_the_working_copy_has_its_file_back(run, tmp_path):
@@ -134,5 +166,22 @@ def test_endpoint(run, tmp_path):
         code, d = call(f"/verify?before={run.name}&after={run.name}")
         assert code == 200 and d["regressed"] == [] and d["closed"] == []
         assert call(f"/verify?before={run.name}&after=nope")[0] == 404
+        code, d = call(f"/brief?run={run.name}")
+        assert code == 200 and d["findings"][0]["id"] == "skill:deploy"
+        port = httpd.server_address[1]
+
+        def get(path, accept="*/*"):
+            c = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
+            c.request("GET", path, headers={"Accept": accept})
+            r = c.getresponse()
+            return r.status, r.getheader("Location"), r.read().decode("utf-8")
+
+        code, _, text = get(f"/agent/{run.name}")  # curl or an agent's fetch: the brief as text
+        assert code == 200 and text.startswith("# SDLC360") and f"http://127.0.0.1:{port}/agent/{run.name}/<id>" in text
+        assert get(f"/agent/{run.name}", "text/html,*/*")[:2] == (302, f"/?run={run.name}#assessment/fix")  # a browser: the app
+        assert get(f"/agent/{run.name}?as=text", "text/html")[0] == 200
+        code, _, text = get(f"/agent/{run.name}/hyg.lint")
+        assert code == 200 and "Fix exactly one finding: hyg.lint" in text
+        assert get(f"/agent/{run.name}/no.such")[0] == 404 and get("/agent/nope")[0] == 404
     finally:
         httpd.shutdown()

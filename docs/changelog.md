@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Fix with an agent: one page to start from.** A new tab of the assessment gives one line for Claude Code: "Read
+  http://127.0.0.1:8360/agent/<run> and follow it." The same address opens this tab in a browser and gives the agent a
+  markdown brief: rules (a new branch, check the finding first, decisions about people stay with people, no stubs, one
+  finding per commit), the commands to re-check and verify, and the findings in order. `/agent/<run>/<finding>` is one
+  prompt as text. The tab shows the progress: the newest later run of the repository against this one. `/api/brief`.
+  Windows paths in the commands are quoted, so an agent's bash keeps the backslashes. Two scans in one second no
+  longer share a run folder (the second wrote over the first): the later one takes the next free second.
+
 - **The agent's fix is checked by a re-scan, not by the agent.** `python sdlc.py handoff <before> --verify <after>`
   (and `/api/verify`) sorts every finding: regressed, closed, improved, changed, still open; exit 1 on a regression. A
   closed check says what SDLC360 cannot see, so a person can tell a real change from a file that only matches. The

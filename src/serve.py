@@ -210,6 +210,8 @@ def make_handler(runs_dir: Path, cache_dir: Path):
             path = urlparse(self.path).path.rstrip("/") or "/"
             if path == "/":
                 return self._send(200, render_app().encode("utf-8"), "text/html; charset=utf-8")
+            if path.startswith("/agent/"):  # where a person and their coding agent start: the app for one, text for the other
+                return self._agent_page(path.split("/")[2:])
             if path == "/api/projects":
                 return self._json(list_projects(runs_dir))
             if path == "/api/branches":  # what a local folder can be assessed at (read only, nothing fetched)
@@ -251,6 +253,11 @@ def make_handler(runs_dir: Path, cache_dir: Path):
                     return self._json({"prompt": handoff.handoff(runs_dir / run, fid or None)})
                 except KeyError:
                     return self._json({"error": f"{fid} is not an open finding of this run"}, 404)
+            if path == "/api/brief":  # the Fix with an agent view: findings in order, the commands, the progress
+                run = parse_qs(urlparse(self.path).query).get("run", [""])[0]
+                if not RUN_ID_RE.match(run) or not (runs_dir / run / "report.json").is_file():
+                    return self._json({"error": "run not found"}, 404)
+                return self._json(handoff.brief(runs_dir / run))
             if path in ("/api/findings", "/api/verify"):  # for a coding agent: the open findings in order; before vs after
                 hq = parse_qs(urlparse(self.path).query)
                 names = [hq.get(k, [""])[0] for k in (("run",) if path == "/api/findings" else ("before", "after"))]
@@ -289,6 +296,27 @@ def make_handler(runs_dir: Path, cache_dir: Path):
             if len(parts) == 4 and parts[1:3] == ["api", "jobs"] and parts[3] in JOBS:
                 return self._json(JOBS[parts[3]])
             self._json({"error": "not found"}, 404)
+
+        def _agent_page(self, parts: list[str]) -> None:
+            """/agent/<run>: a browser opens the run's Fix with an agent view; anything else (curl, an agent's fetch) gets
+            the brief as text. /agent/<run>/<finding>: that finding's prompt as text."""
+            run = parts[0] if parts else ""
+            if not RUN_ID_RE.match(run) or not (runs_dir / run / "report.json").is_file() or len(parts) > 2:
+                return self._send(404, b"No such run. Open SDLC360 in a browser to see the runs.\n", "text/plain; charset=utf-8")
+            if len(parts) == 2:
+                try:
+                    return self._send(200, handoff.handoff(runs_dir / run, parts[1]).encode("utf-8"), "text/plain; charset=utf-8")
+                except KeyError:
+                    return self._send(404, f"{parts[1]} is not an open finding of {run}.\n".encode(), "text/plain; charset=utf-8")
+            as_text = parse_qs(urlparse(self.path).query).get("as", [""])[0] == "text"  # the app's "What the agent reads"
+            if "text/html" in self.headers.get("Accept", "") and not as_text:
+                self.send_response(302)
+                self.send_header("Location", f"/?run={run}#assessment/fix")
+                self.send_header("Content-Length", "0")
+                return self.end_headers()
+            proto = self.headers.get("X-Forwarded-Proto") or "http"
+            text = handoff.brief_text(handoff.brief(runs_dir / run), f"{proto}://{self.headers.get('Host', '127.0.0.1:8360')}")
+            return self._send(200, text.encode("utf-8"), "text/markdown; charset=utf-8")
 
         def _attach_sessions(self, run: Path, sessions: object) -> None:
             """The numbers of the Claude Code sessions a browser read from its own disk, kept with the run (no text)."""

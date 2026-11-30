@@ -10,7 +10,7 @@ import shutil
 import sys
 import tempfile
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from . import __version__, skill_review
@@ -97,8 +97,15 @@ def run_scan(
     say(f"resolving {target}")
     root, source = resolve_target(target, Path(cache_dir), ref, refresh)
     nm = name or slug(source.rsplit("/", 1)[-1] if is_remote(source) else Path(source).name)
-    run_dir = Path(runs_dir) / f"{started.strftime('%Y%m%d-%H%M%S')}_{nm}"
-    run_dir.mkdir(parents=True, exist_ok=True)
+    Path(runs_dir).mkdir(parents=True, exist_ok=True)
+    stamp = started
+    while True:  # two scans in one second (an agent's quick re-check) must not share a folder: the next free second
+        run_dir = Path(runs_dir) / f"{stamp.strftime('%Y%m%d-%H%M%S')}_{nm}"
+        try:
+            run_dir.mkdir()
+            break
+        except FileExistsError:
+            stamp += timedelta(seconds=1)
     fh = logging.FileHandler(run_dir / "scan.log", encoding="utf-8")
     fh.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
     log.addHandler(fh)

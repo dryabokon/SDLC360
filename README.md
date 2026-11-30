@@ -61,4 +61,6 @@ Then **Open a project → Browse…** → your working copy → **Assess** → t
 commits only (`SDLC360_AUTHOR=all` counts everyone's) and the sessions Claude Code still keeps, about 30 days
 (`"cleanupPeriodDays": 90` in `~/.claude/settings.json` keeps more).
 
-
+To close the gaps, tab **Fix with an agent** gives one line for Claude Code in your project: it reads the findings and
+the rules from SDLC360, fixes them one by one on a branch, and every fix is re-scanned. The tab shows what closed
+([docs/agent-api.md](docs/agent-api.md)).

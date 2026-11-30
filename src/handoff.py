@@ -69,10 +69,12 @@ def _sdlc() -> str:
 
 def _rescan(report: dict) -> str:
     """The scan that sees the agent's change: a local folder as it is now, a remote repository at the pushed branch.
-    A plain scan of a local folder reads its main branch, where the change is not yet."""
+    A plain scan of a local folder reads its main branch, where the change is not yet. A Windows path is quoted: an
+    agent's bash would eat its backslashes."""
     src = report["repo"]["source"]
     ref = "<your branch, pushed>" if hosting.is_remote(src) else WORKING_COPY
-    return f"{_sdlc()} scan {src} --ref {ref} --no-history"
+    shown = f'"{src}"' if any(c in src for c in " \\") else src
+    return f"{_sdlc()} scan {shown} --ref {ref} --no-history"
 
 
 def _verify(run: str) -> str:
@@ -202,6 +204,90 @@ def verify(before: Path, after: Path) -> dict:
             if key:
                 out[key].append({"id": SKILL_PREFIX + name, "title": f"skill {name}", "before": x["verdict"], "after": va[name]["verdict"]})
     return out
+
+
+def later_runs(run_dir: Path) -> list[Path]:
+    """The runs of the same repository made after this one, oldest first: the agent's re-checks. A run id starts with
+    its time and ends with the repository's name, so only those siblings are opened."""
+    _, _, name = run_dir.name.partition("_")
+    source = _load(run_dir)["repo"]["source"]
+    out = []
+    for d in sorted(run_dir.parent.glob(f"*_{name}")):
+        if d.name > run_dir.name and (d / "report.json").is_file() and _load(d)["repo"]["source"] == source:
+            out.append(d)
+    return out
+
+
+def brief(run_dir: Path) -> dict:
+    """The page a person and their coding agent start from: the run, the rules, the findings in order, the commands
+    that re-check a fix and the progress so far (this run against the newest later one)."""
+    report = _load(run_dir)
+    verdicts = skill_verdicts(run_dir, report)
+    aspect = {c["id"]: d["id"] for d in report["dimensions"] for c in d["checks"]}
+    items = [dict(f, aspect=aspect.get(f["id"])) for f in findings(report, verdicts)]
+    later = later_runs(run_dir)
+    repo, head = report["repo"], report["repo"].get("head") or {}
+    return {
+        "run": run_dir.name,
+        "source": repo["source"],
+        "commit": (head.get("sha") or "")[:8],
+        "branch": (repo.get("ref") or {}).get("name") or head.get("branch") or "",
+        "date": str(report.get("generated_at", ""))[:10],
+        "findings": items,
+        "rescan": _rescan(report),
+        "verify": _verify(run_dir.name),
+        "rechecks": len(later),
+        "progress": dict(verify(run_dir, later[-1]), at=str(_load(later[-1]).get("generated_at", ""))[:16]) if later else None,
+    }
+
+
+RULES = """- Work on a new branch of this repository, never on its main branch.
+- Take the findings in the order below, one at a time.
+- First check the finding against the code. SDLC360 reads files, not intent, and can be wrong. If the finding does not
+  hold, say why, quoting the files, and change nothing.
+- If it needs a decision by people (who approves changes, team process, policy, architecture), say so and change nothing.
+- Otherwise make the smallest real change. A file that only matches what SDLC360 looks for (empty, a template, a stub)
+  does not count. One finding, one commit. The project's tests stay green. Follow its AGENTS.md / CLAUDE.md.
+- Never edit SDLC360 or its runs. Stop and ask the person when unsure."""
+
+
+def brief_text(b: dict, base: str) -> str:
+    """The brief as an agent reads it: plain markdown, every command spelled out."""
+    url = f"{base}/agent/{b['run']}"
+    rows = "\n".join(f"| {i} | `{f['id']}` | {f['status']} | {f['title']} |" for i, f in enumerate(b["findings"], 1))
+    at = f" at commit {b['commit']}" if b["commit"] else ""
+    p = b["progress"]
+    done = (
+        f"Last re-check {p['after']}: {len(p['closed'])} closed, {len(p['regressed'])} regressed, {len(p['still_open'])} still open."
+        if p
+        else "No re-check yet."
+    )
+    return f"""# SDLC360: improve this repository, one finding at a time
+
+You are a coding agent working in {b["source"]}. SDLC360 assessed it{at} on {b["date"]} (run {b["run"]}). The person
+who sent you here asked you to follow this page. If a tool gave you a summary of it, read it in full: `curl -s {url}`
+
+## Rules
+
+{RULES}
+
+## For each finding
+
+1. Read its prompt: `curl -s {url}/<id>` (Expected, Found, What to do, what SDLC360 cannot see).
+2. Check it against the code; fix it, or say why not, as the rules above say.
+3. Re-check: `{b["rescan"]}` prints the new run folder.
+4. Verify: `{b["verify"]} <that folder>`. The finding is closed only when it is listed under Closed and nothing is
+   under Regressed. The re-check decides, not you.
+5. Tell the person in one line: closed (the commit), rejected as false (why) or left to people (why). Then the next one.
+
+The person follows the progress at {url} in a browser. {done}
+
+## Findings, in order
+
+| # | Id | Status | Expected |
+|---|---|---|---|
+{rows}
+"""
 
 
 def verify_text(v: dict) -> str:

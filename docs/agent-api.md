@@ -4,6 +4,21 @@ A coding agent (Claude Code, Codex, ...) working in an assessed repository can t
 each, and have SDLC360 say whether the fix closed it. The agent never decides that itself: a new scan, compared with
 the first run, does. SDLC360 writes nothing into the repository.
 
+## Start: one page for the person and the agent
+
+In the app, open the run and the **Fix with an agent** tab. It gives one line to send to Claude Code, opened in the
+repository's folder:
+
+> Read http://127.0.0.1:8360/agent/&lt;run&gt; and follow it.
+
+`/agent/<run>` is one address with two faces. A browser is sent to the app's Fix with an agent view: how to start, the
+progress (the newest later run of the repository against this one, grouped as below) and the findings in order. Anything
+else (`curl`, an agent's fetch) gets the brief as markdown: the rules, the steps for each finding with every command
+spelled out, and the findings in order. `/agent/<run>?as=text` shows the text in a browser. `/agent/<run>/<finding>` is
+that finding's prompt as text. The brief tells an agent whose fetch tool summarises pages to read it with `curl`.
+
+The rest of this page is what the brief does, step by step, for running it by hand.
+
 ## The loop
 
 1. **Assess once.** `python sdlc.py scan <folder>` prints the run folder (the "before" run).
@@ -38,12 +53,15 @@ Skills count the same way: broken, behind or idle before, `current` now is Close
 | `GET /api/findings?run=<run>` | `{"run", "findings": [{id, kind, title, status}]}` in the order to fix them |
 | `GET /api/handoff?run=<run>&id=<finding>` | `{"prompt"}`: the text of step 3 |
 | `GET /api/verify?before=<run>&after=<run>` | the groups above as JSON: `regressed`, `closed`, `improved`, `changed`, `still_open`, `same_source` |
+| `GET /api/brief?run=<run>` | what the Fix with an agent view shows: findings (with their aspect), the commands, `rechecks` and `progress` |
+| `GET /agent/<run>` | the brief: a browser is redirected to the app, anything else gets markdown |
+| `GET /agent/<run>/<finding>` | that finding's prompt as text |
 
 A run id is the run folder's name. An unknown run or a finding that is not open is a 404.
 
-## What to tell the agent
+## Without the app
 
-Paste this into the agent's session in the assessed repository, with the path to SDLC360:
+The one line above is all an agent needs. Without the app running, paste this instead, with the path to SDLC360:
 
 > SDLC360 assessed this repository; it is at `<path to SDLC360>`. Do not chase the score.
 > Take the findings in the order `python <path>/sdlc.py handoff <run> --list` gives, one at a time. For each, get its
