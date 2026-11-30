@@ -25,7 +25,7 @@ def tmp_profiles(tmp_path, monkeypatch):
 
 def test_bundled_profiles_are_valid():
     ids = [p["id"] for p in profiles.list_profiles()]
-    assert ids[0] == "standard" and "prototype" in ids
+    assert ids == ["standard"]
     for pid in ids:
         assert checklist(pid)["items"]
 

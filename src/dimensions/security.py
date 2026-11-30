@@ -122,7 +122,15 @@ def scan_secrets(repo: Repo) -> list[dict]:
                     repo.is_test(f) or len(set(value)) < 6 or not (re.search(r"\d", value) and re.search(r"[A-Za-z]", value))
                 ):
                     continue  # identifiers like "oauth_client_secret" are not secrets: real ones mix letters and digits
-                findings.append({"file": f, "line": i, "kind": kind, "in_test": repo.is_test(f), "masked": value[:4] + "…" + f"({len(value)} chars)"})
+                findings.append(
+                    {
+                        "file": f,
+                        "line": i,
+                        "kind": kind,
+                        "in_test": repo.is_test(f),
+                        "masked": (value[:4] if kind != "Generic assigned secret" else "") + "…" + f"({len(value)} chars)",
+                    }
+                )  # a password has no public prefix: show its length only
                 break
         if len(findings) >= 50:
             break

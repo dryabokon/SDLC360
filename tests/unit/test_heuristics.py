@@ -379,3 +379,8 @@ def test_credential_files_are_judged_by_what_they_hold(make_repo):
     assert verdict({"prod.tfstate": "{}"}, "state").status == "fail"  # state holds secrets by its kind
     fails = verdict({".env": "DB_PASSWORD=admin1\nPORT=80\n"}, "masked")
     assert "DB_PASSWORD" in fails.evidence[0] and "admin1" not in " ".join(fails.evidence)  # names, never values
+
+
+def test_a_password_in_code_is_reported_by_its_length_never_its_start(make_repo):
+    findings = scan_secrets(Repo(make_repo({"app/config.py": 'password = "Hunter42xyzQwerty"\n'})))
+    assert [(f["file"], f["masked"]) for f in findings] == [("app/config.py", "…(17 chars)")]

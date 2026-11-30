@@ -20,7 +20,7 @@ from .dimensions import DIMENSIONS
 from .hosting import is_remote
 from .render import render_app
 from .repo import branches, check_target, default_ref, resolve_target, run_git
-from .runner import DEFAULT_CACHE, DEFAULT_RUNS, PROJECT_ROOT, RUN_ID_RE, list_projects, rerender, run_scan
+from .runner import DEFAULT_CACHE, DEFAULT_RUNS, PROJECT_ROOT, RUN_ID_RE, list_projects, run_scan
 from .scanner import finalize
 
 log = logging.getLogger("sdlc360")
@@ -128,13 +128,9 @@ def browse(path: str | None, runs_dir: Path) -> dict:
     return {"path": str(p), "parent": parent, "git": (p / ".git").exists(), "dirs": dirs}
 
 
-def catalog(draft: dict | None = None) -> dict:
-    """The settings tab: catalog, thresholds and acceptance texts filled with the draft profile's thresholds."""
+def catalog() -> dict:
+    """The Criteria page: the one checklist, its criticality and its thresholds."""
     params = profiles.defaults()
-    if draft:
-        for cid, ov in profiles.validate(draft)["capabilities"].items():
-            if cid in params:
-                params[cid].update(ov.get("params", {}))
     out = profiles.catalog_for_ui()
     out["names"] = {d.id: d.name for d in DIMENSIONS}
     out["descriptions"] = {d.id: d.description for d in DIMENSIONS}
@@ -232,8 +228,8 @@ def make_handler(runs_dir: Path, cache_dir: Path):
                     return self._json(browse(q or None, runs_dir))
                 except ValueError as e:
                     return self._json({"error": str(e)}, 400)
-            if path == "/api/profiles":
-                return self._json(profiles.list_profiles())
+            if path == "/api/criteria":  # the one checklist the Criteria page shows (read-only)
+                return self._json(profiles.load("standard"))
             if path == "/api/calibration":
                 return self._json(
                     {
@@ -272,11 +268,6 @@ def make_handler(runs_dir: Path, cache_dir: Path):
             if len(parts) == 4 and parts[1:3] == ["api", "calibration"]:
                 try:
                     return self._json(calibration.result(parts[3], runs_dir))
-                except ValueError as e:
-                    return self._json({"error": str(e)}, 404)
-            if len(parts) == 4 and parts[1:3] == ["api", "profiles"]:
-                try:
-                    return self._json(profiles.load(parts[3]))
                 except ValueError as e:
                     return self._json({"error": str(e)}, 404)
             if len(parts) == 4 and parts[1:3] == ["api", "runs"] and RUN_ID_RE.match(parts[3]):
@@ -352,21 +343,9 @@ def make_handler(runs_dir: Path, cache_dir: Path):
                         return self._json({"error": "Another scan is still running - wait for it to finish."}, 409)
                     return self._json({"job": _start_calibration(runs_dir, cache_dir, bool(body.get("latest")))}, 202)
                 if path == "/api/catalog":
-                    return self._json(catalog(body.get("profile") if isinstance(body.get("profile"), dict) else None))
-                if len(parts) == 4 and parts[1:3] == ["api", "profiles"]:  # save (create or replace)
-                    return self._json(profiles.save(parts[3], body))
-                if len(parts) == 5 and parts[1:3] == ["api", "profiles"] and parts[4] == "delete":
-                    profiles.delete(parts[3])
-                    return self._json({"deleted": parts[3]})
+                    return self._json(catalog())
                 if len(parts) == 5 and parts[1:3] == ["api", "runs"] and parts[4] == "agent" and RUN_ID_RE.match(parts[3]):
                     return self._attach_sessions(runs_dir / parts[3], body.get("sessions"))
-                if len(parts) == 5 and parts[1:3] == ["api", "runs"] and parts[4] == "apply" and RUN_ID_RE.match(parts[3]):
-                    run = runs_dir / parts[3]
-                    if not (run / "report.json").is_file():
-                        return self._json({"error": "run not found"}, 404)
-                    profiles.load(str(body.get("profile", "")))  # raises on an unknown id
-                    rerender(run, profile=str(body["profile"]))
-                    return self._send(200, (run / "report.json").read_bytes(), "application/json; charset=utf-8")
             except ValueError as e:
                 return self._json({"error": str(e)}, 400)
             if path != "/api/scan":
@@ -374,12 +353,10 @@ def make_handler(runs_dir: Path, cache_dir: Path):
             try:
                 target = str(body.get("target", "")).strip()
                 history = max(0, min(24, int(body.get("history", 8))))
-                profile = str(body["profile"]) if body.get("profile") else None
+                profile = None
                 ref = str(body["ref"]).strip() if body.get("ref") else None
                 if ref and not re.match(r"^[\w./@{}^~-]+$", ref):
                     raise ValueError("bad branch name")
-                if profile:
-                    profiles.load(profile)
             except (ValueError, TypeError) as e:
                 return self._json({"error": str(e) or "bad request"}, 400)
             try:

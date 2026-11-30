@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **One checklist, no profiles.** The standard list is the only one. The profile picker, Save, Save as new, Delete,
+  Apply to open run, the `--profile` flags and the `/api/profiles` routes are gone. The Criteria page is read-only.
+- **Quotes and secrets.** The secrets check reports a generic secret by its length only, never its first characters.
+- **No grade letter and no critical-gate sentence** in the headers; the score stays.
 - **Azure pipelines in a folder, and the templates they include, are read.** Before, only files named
   `azure-pipelines*` were read. In Control Center and FireFly the tests, Gitleaks and the vulnerable-package check run
   in `.azure/pipelines/templates/*.yml`, so they looked absent. Now every YAML under `.azure/pipelines/`,

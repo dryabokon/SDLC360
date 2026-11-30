@@ -119,6 +119,10 @@ button,input{font:inherit;color:inherit}.muted{color:var(--muted)}.spacer{flex:1
 .cktab th{text-align:left;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600;padding:9px 10px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
 .cktab td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.4}
 .cktab tr:last-child td{border-bottom:0}
+.cktab td.st .verdict-word{margin-left:7px;white-space:nowrap}
+.prompt-steps{margin:0 0 6px;padding-left:18px;color:var(--ink-2);font-size:12px}
+.prompt{margin-top:10px}.prompt-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.prompt-text{margin:0;max-height:260px;overflow:auto;white-space:pre-wrap;background:var(--fill);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:11.5px/1.5 ui-monospace,Consolas,monospace;color:var(--ink-2)}
 .cktab tbody tr{cursor:pointer}
 .cktab tbody tr:hover td{background:var(--fill)}
 .cktab tbody tr.sel td{background:var(--fill)}
@@ -324,7 +328,6 @@ select:focus,.txt:focus,.inl:focus{outline:2px solid var(--series-1);outline-off
         <form id="add-form"><input id="target" placeholder="https://github.com/owner/repo   or   D:\path\to\git-folder" autocomplete="off" spellcheck="false">
           <button class="icon-btn" type="button" id="browse-btn" title="Choose a local folder">Browse…</button>
           <select id="scan-ref" hidden title="Which branch to assess: the default branch as the folder last fetched it, another branch, or the working copy as it is now"></select>
-          <select id="scan-profile" title="Profile: which capabilities count, their priorities and thresholds"></select>
           <button class="icon-btn pri" type="submit" id="scan-btn" disabled>Assess</button></form>
         <div class="hint" id="hint">GitHub repository or a local folder that is a git repository.</div>
         <div id="progress"></div>
@@ -390,10 +393,9 @@ function moveTip(ev) { const p = 14, r = tip.getBoundingClientRect(); let x = ev
 const hideTip = () => tip.style.opacity = 0;
 function dimTip(d) {
   const c = d.checks.reduce((a, x) => (a[x.status] = (a[x.status] || 0) + 1, a), {});
-  return `<b>${esc(d.name)}</b><div class="row"><span>Score</span><b>${fmt(d.score)} · ${d.grade}</b></div>` +
+  return `<b>${esc(d.name)}</b><div class="row"><span>Score</span><b>${fmt(d.score)}</b></div>` +
     (d.adjust ? `<div class="row"><span>Automated</span><span>${fmt(d.auto_score)}</span></div>` : "") +
     `<div class="row"><span>Status</span><span>${BANDS[d.band]}</span></div>` +
-    (d.capped_by && d.capped_by.length ? `<div class="row"><span>Critical gate</span><span>capped (${fmt(d.uncapped_score)} → ${fmt(d.score)})</span></div>` : "") +
     `<div class="row"><span>Checks</span><span>✓${c.pass || 0} · !${c.partial || 0} · ✕${c.fail || 0}</span></div>`;
 }
 function bindDim(node, d) { node.addEventListener("mouseenter", (e) => showTip(e, dimTip(d))); node.addEventListener("mousemove", moveTip);
@@ -724,7 +726,7 @@ function tlTotal(cs) {   // the sums of the columns that add up; the ratios do n
   const sum = (k) => cs.reduce((a, c) => a + (c[k] || 0), 0), costed = cs.filter((c) => c.cost != null).length, mins = sum("minutes");
   return `<tr><td colspan="2" title="${costed} of ${cs.length} commits have a cost: those made in a session Claude Code recorded the cost of">Total, ${cs.length} commits</td>
     <td class="num">${sum("lines").toLocaleString()}</td><td class="num">${tlTok(sum("read"))}</td><td class="num">${tlMoney(sum("cost"))}</td>
-    <td class="num" title="${(mins / 60).toFixed(1)} hours">${Math.round(mins)}</td><td></td><td></td></tr>`;
+    <td class="num" title="${(mins / 60).toFixed(1)} hours">${Math.round(mins)}</td><td></td></tr>`;
 }
 function tlCommits(t) {
   const day = (s) => new Date(s).toLocaleDateString(undefined, { day: "numeric", month: "short" });
@@ -783,28 +785,24 @@ function dimension(d) {
   if (SEL[d.id] == null || SEL[d.id] < 0) SEL[d.id] = first < 0 ? 0 : first;
   const open = d.checks.filter((c) => c.status === "fail" || c.status === "partial").sort((a, b) => (PRIO_RANK[a.priority] ?? 1) - (PRIO_RANK[b.priority] ?? 1));
   const lead = d.start ? d.checks.find((c) => c.id === d.start) : open[0];
-  const mood = !assessed ? `<span class="muted">Nothing to assess here.</span>`
-    : !open.length ? `<span class="cheer">All ${assessed} capabilities are in place. Great work.</span>`
-    : `<span>${cnt("pass")} of ${assessed} in place. Start with <a class="lnk" href="#" data-start="${esc(lead.id)}">${esc(lead.title)}</a></span>`;
   const row = (c, i) => `<tr data-i="${i}">
         <td class="cid">${esc(c.id)}</td><td>${prio(c.priority)}</td>
         <td>${esc(c.title)}</td>
-        <td class="st">${rag(c.status)}${c.score == null ? "–" : Math.round(c.score * 100) + "%"}</td></tr>`;
+        <td class="st">${rag(c.status)}<span class="verdict-word">${VERDICT[c.status] ? VERDICT[c.status][0] : esc(c.status)}</span></td></tr>`;
   const rows = !d.areas ? d.checks.map(row).join("") : d.areas.map((a) => { const also = relatedChecks(a.related);
     return `<tr class="grp"><td colspan="3"><b>${esc(a.name)}</b><span>${esc(a.practice)}</span></td><td class="st">${a.in_place} of ${a.assessed}</td></tr>`
       + d.checks.map((c, i) => c.area === a.id ? row(c, i) : "").join("")
       + (also ? `<tr class="rel"><td colspan="4">Also in the repository: ${also}</td></tr>` : ""); }).join("");
   $("#assess-pane").innerHTML = aspectHead(d.name, d.description, `
-      <div style="text-align:right;max-width:420px;font-size:12.5px">${mood}
-        ${cnt("review") ? `<div class="muted" style="font-size:11.5px">${cnt("review")} awaiting review</div>` : ""}</div>
-      <div class="num" style="font-size:30px">${fmt(d.score)}<small> /100</small></div><span class="grade" style="border-color:${bandColor(d.band)};width:36px;height:36px;font-size:18px">${d.grade}</span>`) + `
-    ${d.capped_by && d.capped_by.length ? `<div class="gate"><b>Critical gate:</b> ${d.capped_by.length === 1 ? "a critical capability is" : d.capped_by.length + " critical capabilities are"} not fully met, so this aspect is capped at ${fmt(d.score)} (would be ${fmt(d.uncapped_score)}).</div>` : ""}
+      <div style="text-align:right;font-size:12.5px">
+        ${cnt("review") ? `<div class="muted" style="font-size:11.5px">${cnt("review")} awaiting review</div>` : ""}
+      <div class="num" style="font-size:30px">${fmt(d.score)}<small> /100</small></div>`) + `
     ${d.review_notes && d.review_notes.length ? `<div class="note" style="margin-top:12px">${d.adjust ? `<b>${d.adjust > 0 ? "+" : ""}${d.adjust}</b> reviewer adjustment · ` : ""}${d.review_notes.map(esc).join(" ")}</div>` : ""}
     <div class="dimgrid">${capTable("cktab", rows, "Status")}
       <div class="card detail" id="ckdetail"></div></div>`;
   const start = $("#assess-pane [data-start]");
   if (start) start.onclick = (e) => { e.preventDefault(); SEL[d.id] = d.checks.findIndex((c) => c.id === start.dataset.start); dimension(d); };
-  bindRows("cktab", d.checks.length, () => SEL[d.id], (i) => SEL[d.id] = i, (i) => $("#ckdetail").innerHTML = checkDetail(d.checks[i]));
+  bindRows("cktab", d.checks.length, () => SEL[d.id], (i) => SEL[d.id] = i, (i) => { $("#ckdetail").innerHTML = checkDetail(d.checks[i]); fillPrompts(); });
   const goto = (e) => { const a = e.target.closest("[data-goto]"); if (a) { e.preventDefault(); gotoCheck(a.dataset.goto); } };
   $("#ckdetail").onclick = goto; $("#cktab").addEventListener("click", goto);
 }
@@ -845,7 +843,7 @@ function skillVerdicts() {
   $("#assess-pane").innerHTML = aspectHead("Skills, one by one", `${n} skill${n === 1 ? "" : "s"} of the project. ${v.basis_note}${shipped}`,
       `<div style="text-align:right;max-width:520px">${counts}</div>`)
     + (n ? `<div class="dimgrid">${table}<div class="card detail" id="svdetail"></div></div>` : "");
-  if (n) bindRows("svtab", n, () => SV_SEL[run] || 0, (i) => SV_SEL[run] = i, (i) => $("#svdetail").innerHTML = detail(v.skills[i]));
+  if (n) bindRows("svtab", n, () => SV_SEL[run] || 0, (i) => SV_SEL[run] = i, (i) => { $("#svdetail").innerHTML = detail(v.skills[i]); fillPrompts(); });
   if (!fromAgent && agentTab() && AG.run !== run) {   // the sessions, if this project has any, refine the verdicts
     AG.run = run; AG.data = null;
     api(`/api/agent?run=${encodeURIComponent(run)}`).then((d) => { if (AG.run !== run) return; AG.data = d;
@@ -885,31 +883,26 @@ function whatToDo(c) {  // always answers "what now?": the habit in plain words,
     body = habit + step + items;
   }
   if (!body) return "";
-  const gate = c.priority === "critical" && (c.status === "fail" || c.status === "partial")
-    ? `<div class="muted xnote">Critical: until it is met, the aspect score is capped at ${c.status === "fail" ? 49 : 74}.</div>` : "";
-  return body + gate;
+  return body;
 }
-function moreAbout(m, refs, extra = "", first = "") {
-  const row = (k, v) => v ? `<tr><th>${k}</th><td>${v}</td></tr>` : "";
-  const unseen = [m.limits, m.known_gap].filter(Boolean).map(plain).join(" ");  // blind spots and known flaws: one honest note
-  const how = (m.looks_at ? plain(m.looks_at) : "") + (unseen ? `<div class="muted" style="margin-top:6px"><b>Not seen:</b> ${unseen}</div>` : "");
-  const body = first + row("How we check", how) + row("Why it matters", basisHtml(m, refs)) + extra;
-  return body ? `<details class="more"><summary>How this is checked, and why it matters</summary><table class="kv"><tbody>${body}</tbody></table></details>` : "";
+function moreAbout(m, refs) {  // one collapsed item: why it matters (the basis); how it is checked is in the rule file
+  const body = `<tr><th>Why it matters</th><td>${basisHtml(m, refs)}</td></tr>`;
+  return basisHtml(m, refs) ? `<details class="more"><summary>Why it matters</summary><table class="kv"><tbody>${body}</tbody></table></details>` : "";
 }
 function checkDetail(c) {
   if (!c) return "";
   const m = c.method || {}, h = REPORT.repo.head || {}, gh = REPORT.repo.source.startsWith("github.com/");
   const assessed = `<tr><th>Assessed</th><td>${c.source === "review" ? "Reviewer" : "Scanner"}${h.sha ? ` · commit ${gh ? `<a class="fl" href="https://${REPORT.repo.source}/commit/${h.sha}" target="_blank" rel="noopener">${h.sha.slice(0, 8)}</a>` : `<code>${h.sha.slice(0, 8)}</code>`}` : ""} · ${fdate(REPORT.generated_at)}</td></tr>`;
-  const accepted = `<tr><th>Accepted when</th><td>${plain(m.accepted || m.met_when || c.title)}</td></tr>`;
+  const accepted = plain(m.accepted || m.met_when || c.title);
   const found = c.evidence.length ? `<ul class="evl">${c.evidence.map(evidenceItem).join("")}</ul>` : `<span class="muted">Nothing found.</span>`;
   const todo = whatToDo(c);
   return `<div class="dhead"><span class="cid">${esc(c.id)}</span></div>
     <table class="kv main"><tbody>
-      <tr><th>Expected</th><td>${esc(c.title)}</td></tr>
+      <tr><th>Expected</th><td>${esc(c.title)}<div class="muted" style="margin-top:4px">${accepted}</div></td></tr>
       <tr><th>Found</th><td>${found}${foundNote(c)}</td></tr>
       ${todo ? `<tr><th>What to do</th><td>${todo}${(c.status === "fail" || c.status === "partial") ? handoffBtn(c.id) : ""}</td></tr>` : ""}
     </tbody></table>
-    ${moreAbout(m, REPORT.references, assessed, accepted)}`;
+    ${moreAbout(m, REPORT.references)}`;
 }
 
 /* =================== CAPABILITIES: the profile, laid out exactly like the assessment =================== */
@@ -926,20 +919,19 @@ const capDirty = () => CAP.saved && CAP.draft && capNorm(CAP.saved) !== capNorm(
 function capSay(msg, err = false) { CAP.msg = msg; CAP.err = err; const m = $("#cap-msg"); if (m) { m.textContent = msg; m.className = err ? "err" : "muted"; } }
 function profileName(r) { const c = (r && r.checklist) || {}; return c.profile ? c.profile.name : c.origin === "repository" ? "the repository's .sdlc360/capabilities.md" : c.origin === "explicit" ? "a custom file" : "Standard"; }
 function runProfile() { return REPORT && REPORT.checklist && REPORT.checklist.profile ? REPORT.checklist.profile.id : null; }
-function capOpen(id) {
-  return Promise.all([api("/api/profiles"), api(`/api/profiles/${encodeURIComponent(id)}`)]).then(([list, prof]) => {
-    CAP.list = list; CAP.id = id; CAP.saved = prof; CAP.delArm = false;
-    CAP.draft = clone({ name: prof.name, description: prof.description, capabilities: prof.capabilities, custom: prof.custom });
-    store("sdlc360-profile", id); return Promise.all([capCatalog(), calEnsure()]).then(() => renderCapabilities());
+function capOpen() {  // the one checklist (standard), read-only
+  return api("/api/criteria").then((prof) => {
+    CAP.saved = prof; CAP.draft = clone({ name: prof.name, description: prof.description, capabilities: prof.capabilities, custom: prof.custom });
+    return Promise.all([capCatalog(), calEnsure()]).then(() => renderCapabilities());
   });
 }
 function capCatalog() {
-  return api("/api/catalog", { profile: CAP.draft }).then((cat) => { CAP.cat = cat; renderCapabilities(); }).catch((e) => capSay(e.message, true));
+  return api("/api/catalog", {}).then((cat) => { CAP.cat = cat; renderCapabilities(); }).catch((e) => capSay(e.message, true));
 }
 function renderCapabilitiesView() {
-  if (MODE !== "app") { $("#cap-pane").innerHTML = `<div class="empty">Profiles are edited in the app: <code>./start.sh</code>.</div>`; return; }
+  if (MODE !== "app") { $("#cap-pane").innerHTML = `<div class="empty">The Criteria page is shown in the app: <code>./start.sh</code>.</div>`; return; }
   if (!CAP.cat) { if (state.sub !== "overview") CAP.sub = state.sub;  // #capabilities/<aspect>
-    capOpen(runProfile() || store("sdlc360-profile") || "standard").catch(() => capOpen("standard")); } else renderCapabilities();
+    capOpen().catch((e) => capSay(e.message, true)); } else renderCapabilities();
 }
 const ov = (cid) => CAP.draft.capabilities[cid] || {};
 function capOverride(cid) { return CAP.draft.capabilities[cid] || (CAP.draft.capabilities[cid] = {}); }
@@ -952,15 +944,8 @@ function capRows(aspect) {
     .concat(d.custom.map((c, i) => ({ c, i })).filter((x) => x.c.aspect === aspect)
       .map(({ c, i }) => ({ id: "your own", text: c.text || "(new capability)", priority: c.priority, on: true, own: true, idx: i })));
 }
-function profileBar() {
-  const builtin = CAP.saved.builtin, dirty = capDirty();
-  return `<span id="cap-msg" class="${CAP.err ? "err" : "muted"}">${esc(CAP.msg || (dirty ? "Unsaved changes" : ""))}</span>
-    <label class="fld"><span>Profile</span><select id="cap-prof">${CAP.list.map((p) => `<option value="${esc(p.id)}" ${p.id === CAP.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
-    ${builtin ? "" : `<button class="icon-btn pri" id="cap-save" type="button" ${dirty ? "" : "disabled"}>Save</button>
-      <button class="icon-btn" id="cap-del" type="button" title="Delete this profile">${CAP.delArm ? "Click again to delete" : "Delete"}</button>`}
-    <input id="cap-newname" class="txt" placeholder="New profile name" maxlength="60" style="width:150px"><button class="icon-btn" id="cap-copy" type="button">Save as new</button>
-    ${REPORT && CURRENT_RUN ? `<button class="icon-btn" id="cap-apply" type="button" ${dirty ? "disabled" : ""}
-      title="${dirty ? "Save first. " : ""}Re-judge the open run${current ? " of " + esc(current.name) : ""} with this profile, without scanning again">Apply to open run</button>` : ""}`;
+function profileBar() {  // one checklist: nothing to choose, save, delete or apply
+  return `<span id="cap-msg" class="${CAP.err ? "err" : "muted"}">${esc(CAP.msg)}</span>`;
 }
 function renderCapabilities() {
   const cat = CAP.cat, aspects = Object.keys(cat.aspects);
@@ -969,7 +954,7 @@ function renderCapabilities() {
   $("#cap-nav").querySelectorAll("button[data-s]").forEach((b) => b.onclick = () => { CAP.sub = b.dataset.s; renderCapabilities(); });
   $("#cap-bar").innerHTML = profileBar();
   if (CAP.sub === "overview") capOverview(); else capAspect(CAP.sub);
-  capBindBar();
+  document.querySelectorAll("#cap-pane input, #cap-pane select, #cap-pane textarea, #cap-pane button").forEach((el) => el.disabled = true);
 }
 function capOverview() {  // the calibration and its matrix; profile actions are in the bar above
   $("#cap-pane").innerHTML = `<div id="cal-box"></div>`; calMount();
@@ -1033,28 +1018,6 @@ function capBindDetail(r) {
   const reset = $("#cap-reset"); if (reset) reset.onclick = () => { delete d.capabilities[r.id]; capCatalog(); };
 }
 function capDirtyUi() { const s = $("#cap-save"); if (s) s.disabled = !capDirty(); if (!CAP.err) capSay(capDirty() ? "Unsaved changes" : ""); }
-function capBindBar() {
-  const d = CAP.draft;
-  const del = $("#cap-del");
-  if (del) del.onclick = () => { if (!CAP.delArm) { CAP.delArm = true; del.textContent = "Click again to delete"; return; }
-    api(`/api/profiles/${encodeURIComponent(CAP.id)}/delete`, {}).then(() => { capSay(`Deleted “${CAP.saved.name}”.`); renderProfileSelect(); return capOpen("standard"); }).catch((e) => capSay(e.message, true)); };
-  const apply = $("#cap-apply");
-  if (apply) apply.onclick = () => api(`/api/runs/${encodeURIComponent(CURRENT_RUN)}/apply`, { profile: CAP.id }).then((rep) => { REPORT = rep; SEL = {};
-    const later = (rep.thresholds_changed || []).length;
-    capSay(`Applied “${CAP.saved.name}”: overall ${fmt(rep.overall.score)}.` + (later ? ` New numbers for ${later} capabilities take effect at the next Re-assess.` : ""));
-    return api("/api/projects").then((ps) => { PROJECTS = ps; renderProjects(); renderCapabilities(); }); }).catch((e) => capSay(e.message, true));
-  $("#cap-prof").onchange = (e) => { CAP.msg = ""; CAP.sel = {}; capOpen(e.target.value); };
-  const ownOk = () => d.custom.every((c) => c.text.trim()) || (capSay("Give each of your own capabilities a text, or remove it.", true), false);
-  const save = $("#cap-save");
-  if (save) save.onclick = () => { if (!ownOk()) return;
-    api(`/api/profiles/${encodeURIComponent(CAP.id)}`, d).then(() => { capSay("Saved."); return capOpen(CAP.id); }).catch((e) => capSay(e.message, true)); };
-  $("#cap-copy").onclick = () => { const name = $("#cap-newname").value.trim(); if (!ownOk()) return;
-    const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
-    if (!id) { $("#cap-newname").focus(); return capSay("Type a name for the new profile.", true); }
-    if (CAP.list.some((p) => p.id === id)) return capSay(`“${id}” already exists: pick another name.`, true);
-    api(`/api/profiles/${id}`, Object.assign(clone(d), { name })).then(() => { capSay(`Saved as “${name}”.`); renderProfileSelect(); return capOpen(id); }).catch((e) => capSay(e.message, true)); };
-}
-
 /* ---------- the reference set in the Criteria page: how each rule did in the latest calibration ---------- */
 function calEnsure() { return CAL.data ? Promise.resolve() : api("/api/calibration").then((d) => { CAL.data = d; CAL.res = d.result; }).catch(() => {}); }
 const calCheck = (cid) => CAL.res ? CAL.res.checks.find((c) => c.id === cid) : null;
@@ -1211,19 +1174,31 @@ else {
   pickBtn.onclick = (e) => { e.stopPropagation(); const on = !panel.classList.contains("on"); panel.classList.toggle("on", on); pickBtn.setAttribute("aria-expanded", on); };
   document.addEventListener("click", (e) => { if (!$("#picker").contains(e.target)) panel.classList.remove("on"); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") panel.classList.remove("on"); });
-  $("#add-form").onsubmit = (e) => { e.preventDefault(); const t = $("#target").value.trim(); if (looksValid(t) && !scanning) startScan(t, $("#scan-profile").value || null, $("#scan-ref").hidden ? null : $("#scan-ref").value || null); };
+  $("#add-form").onsubmit = (e) => { e.preventDefault(); const t = $("#target").value.trim(); if (looksValid(t) && !scanning) startScan(t, null, $("#scan-ref").hidden ? null : $("#scan-ref").value || null); };
   $("#target").addEventListener("input", validate);
 }
 // a finding handed to a coding agent: the prompt is built by the server (src/handoff.py), the page only copies it
-const handoffBtn = (id) => MODE === "app" && CURRENT_RUN ? `<div style="margin-top:8px"><button class="icon-btn" type="button" data-handoff="${esc(id)}"
-  title="Copy a prompt that hands this finding to a coding agent working in the repository: Expected, Found, What to do and how to re-check">Copy prompt for an agent</button>
-  <span class="muted" data-handoff-msg style="margin-left:6px"></span></div>` : "";
+/* the prompt is shown in full, so it can be read before it is pasted into Claude Code; filled in by fillPrompts() */
+/* one prompt box: the text is fetched into it (fillPrompts), copied from it, and says what to do with it */
+const promptBox = (url, label, steps) => `<div class="prompt" data-prompt-url="${esc(url)}">
+  <div class="prompt-head"><span class="lbl">${label}</span><button class="icon-btn" type="button" data-copy-prompt>Copy</button><span class="muted" data-copy-msg></span></div>
+  ${steps ? `<ol class="prompt-steps">${steps.map((s) => `<li>${s}</li>`).join("")}</ol>` : ""}
+  <details><summary>Show prompt</summary><pre class="prompt-text">Loading…</pre></details></div>`;
+const handoffBtn = (id) => MODE === "app" && CURRENT_RUN
+  ? promptBox(`/api/handoff?run=${encodeURIComponent(CURRENT_RUN)}&id=${encodeURIComponent(id)}`, "Prompt for Claude Code") : "";
+function fillPrompts() {
+  document.querySelectorAll("[data-prompt-url]").forEach((box) => {
+    const text = box.querySelector(".prompt-text");
+    api(box.dataset.promptUrl)
+      .then((d) => { text.textContent = d.prompt; })
+      .catch((err) => { text.textContent = err.message || "Could not load the prompt."; });
+  });
+}
 document.addEventListener("click", (e) => {
-  const b = e.target.closest && e.target.closest("[data-handoff]"); if (!b) return;
-  const msg = b.parentElement.querySelector("[data-handoff-msg]"), say = (t) => { if (msg) msg.textContent = t; };
-  api(`/api/handoff?run=${encodeURIComponent(CURRENT_RUN)}&id=${encodeURIComponent(b.dataset.handoff)}`)
-    .then((d) => navigator.clipboard.writeText(d.prompt)).then(() => say("Copied: paste it into the agent's session in that repository."))
-    .catch((err) => say(err.message || "Could not copy."));
+  const b = e.target.closest && e.target.closest("[data-copy-prompt]"); if (!b) return;
+  const box = b.closest(".prompt"), msg = box.querySelector("[data-copy-msg]"), text = box.querySelector(".prompt-text").textContent;
+  if (text === "Loading…") { msg.textContent = "Still loading, try again."; return; }
+  navigator.clipboard.writeText(text).then(() => msg.textContent = "Copied.").catch(() => msg.textContent = "Select the text and copy it.");
 });
 function api(url, body) { return fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {})
   .then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || r.status); return j; })); }
@@ -1239,12 +1214,7 @@ function renderProjects() {
 }
 function loadProject(p) { current = p; CURRENT_RUN = p.runs[0].id; store("sdlc360-project", p.source);
   return api(`/api/runs/${encodeURIComponent(p.runs[0].id)}`).then((rep) => { REPORT = rep; setProjectName(); renderProjects(); render(); }); }
-function renderProfileSelect() {
-  return api("/api/profiles").then((ps) => { const sel = $("#scan-profile"), want = store("sdlc360-profile") || "standard";
-    sel.innerHTML = ps.map((p) => `<option value="${esc(p.id)}" ${p.id === want ? "selected" : ""}>${esc(p.name)}</option>`).join(""); }).catch(() => {});
-}
 function refreshProjects() {
-  renderProfileSelect();
   return api("/api/projects").then((ps) => { PROJECTS = ps; renderProjects();
     const q = new URLSearchParams(location.search).get("project"), want = store("sdlc360-project");  // ?project=<name> opens that project
     const p = (q && ps.find((x) => x.name.toLowerCase().includes(q.toLowerCase()))) || ps.find((x) => x.source === want) || ps[0];
@@ -1320,7 +1290,7 @@ if (MODE === "app") {
   $("#fs-use").onclick = () => fsState.git && fsUse(fsState.path);
   $("#fsdlg").onclick = (e) => { if (e.target.id === "fsdlg") fsClose(); };
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("#fsdlg").classList.contains("on")) { e.stopPropagation(); fsClose(); } }, true);
-} else { $("#browse-btn")?.remove(); $("#scan-profile")?.remove(); }  // gone with the picker in a static report
+} else { $("#browse-btn")?.remove(); }  // gone with the picker in a static report
 if (HOSTED) { $("#browse-btn").style.display = "none"; $("#target").placeholder = "https://github.com/owner/repo" + (GIT_HOSTS.length ? `   or   https://${GIT_HOSTS[0]}/group/repo` : ""); $("#hint").textContent = hostedHint();
   $("#how").innerHTML = `<b>What happens when you press Assess</b><ol>
     <li>The server clones the repository (${esc(["GitHub", ...GIT_HOSTS].join(", "))}) and reads it; nothing is written back.</li>

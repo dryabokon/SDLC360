@@ -37,7 +37,6 @@ def test_resolve_prefers_explicit_then_profile_then_repo_file_then_standard(tmp_
     (tmp_path / ".sdlc360").mkdir()
     (tmp_path / ".sdlc360" / "expectations.md").write_text("## docs\n- [doc.readme] critical: README\n", encoding="utf-8")  # name before 0.4
     assert resolve(tmp_path)["origin"] == "repository"
-    assert resolve(tmp_path, profile="prototype")["profile"]["id"] == "prototype"
     explicit = tmp_path / "mine.md"
     explicit.write_text("## docs\n", encoding="utf-8")
     assert resolve(tmp_path, explicit)["origin"] == "explicit"

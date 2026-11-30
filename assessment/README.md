@@ -4,15 +4,13 @@ Everything that defines the assessment lives here. The code in `src/` only execu
 
 | Folder / file | What it says | Who changes it, and how |
 |---|---|---|
-| [profiles/](profiles/) | **Which capabilities count for you**: on / off, priority, thresholds, your own capabilities. `standard.json` is the published baseline, `prototype.json` a relaxed example | anyone, in the **Criteria** page of the app (no file editing needed) |
+| [profiles/](profiles/) | The standard checklist: capabilities, priorities and thresholds. Read-only in the **Criteria** page. `standard.json` is the only file |
 | [capabilities.md](capabilities.md) | **The catalog**: every capability, grouped by aspect, with its standard priority | whoever adds or rewords a scanner rule |
 | [acceptance-criteria/](acceptance-criteria/) | **How each capability is judged**: what is checked, when it is met, partially met or not met, what the check cannot see, and why we expect it. One file per aspect | whoever changes a rule in `src/dimensions/`, in the same pull request |
 | [calibration/](calibration/) | **Which repositories the rules are calibrated on**: `reference-set.json` is the default set, `custom.json` the ones you add, `pins.json` the commit each one is assessed at | anyone, in the Overview of the **Criteria** page |
 | [references/](references/README.md) | **Why we expect it**: published guidance (whitepapers, research reports, standards, specifications, engineering articles) that the criteria quote | whoever adds or replaces a reference |
 
-In the app, **Apply to this run** re-judges the open run with a profile at once (on / off, priorities, your own
 capabilities). Changed thresholds take effect when the project is re-assessed, because the rules measure with them.
-From the command line: `python sdlc.py scan <target> --profile <name>` and `python sdlc.py render runs/<id> --profile <name>`.
 
 ## Accepted when
 
