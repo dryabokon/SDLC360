@@ -24,7 +24,8 @@ description: Run an SDLC360 assessment of a GitHub or local repository and summa
 5. Point the user to `runs/<id>/report.html`, or to `./start.sh` for the web app.
 6. To fix a finding in the assessed repository, the agent there gets either one finding's prompt
    (`python sdlc.py handoff <id> --check <finding>`, Copy prompt in the app) or the line
-   "SDLC 360 runs at http://127.0.0.1:8360. Read http://127.0.0.1:8360/guide first, then ...". That agent only reads
+   "SDLC 360 runs at http://127.0.0.1:8360. First read its guide with: curl -s http://127.0.0.1:8360/guide Then: ...".
+   That agent only reads
    SDLC360. After its change, re-assess (`--ref working-copy` sees a change not yet on main) and compare:
    `python sdlc.py handoff <before> --verify <after>`.
 
