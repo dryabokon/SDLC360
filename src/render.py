@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from html import escape
 from pathlib import Path
 
@@ -28,18 +29,15 @@ def _guide(base: str) -> str:
     return Path(__file__).with_name("guide.html").read_text(encoding="utf-8").replace("__BASE__", escape(base))
 
 
-GUIDE_HEADER = """<header class="brand">
-  <a class="logo" href="/#guide"><b>SDLC 360°:</b><span class="what">AI-readiness of a project repo</span></a>
-  <span class="spacer"></span><a class="bbtn" href="/#guide" style="text-decoration:none">Open in the app</a>
-</header>
-"""
-
-
 def render_guide(base: str) -> str:
-    """The Guide for a coding agent's curl: the app's head (styles, theme), every section in a row, no script, so it
-    reads the same text a person sees on the Guide page of the app. `base` is this server as the client reached it."""
-    head = _template().split("</head>", 1)[0].replace("__TITLE__", "Guide · SDLC 360°")
-    return f'{head}</head>\n<body class="guide">\n{GUIDE_HEADER}<main class="guide-main">\n{_guide(base)}</main>\n</body>\n</html>\n'
+    """The Guide for a coding agent's curl: the text of its tabs, the same a person reads in the app, and nothing else:
+    no styles, no script, no diagram (a section marked data-agent="no"), so the text starts at the top. A browser is
+    sent to the app instead (serve.py). `base` is this server as the client reached it."""
+    body = re.sub(r'<section[^>]*data-agent="no".*?</section>\s*', "", _guide(base), flags=re.S)
+    body = re.sub(r"\A\s*<!--.*?-->\s*", "", body, flags=re.S)
+    head = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>Guide · SDLC 360°</title></head>\n<body>\n'
+    app = f"{escape(base)}/#guide"
+    return f'{head}<p>SDLC 360° guide. A person sees it in the app at <a href="{app}">{app}</a>.</p>\n{body}</body>\n</html>\n'
 
 
 def render_app(base: str = "") -> str:

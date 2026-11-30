@@ -36,7 +36,7 @@ flowchart LR
 | `calibration.py` | Reference set (`assessment/calibration/`), one calibration = one run per repository plus a snapshot of every verdict in `runs/calibrations/<id>.json`, comparison with the previous snapshot | Records and counts verdicts, judges nothing |
 | `serve.py` | JSON API plus app page. One scan or calibration at a time. Read-only folder browser. Saves profiles, applies one to a run, edits the user's reference repositories | Binds to 127.0.0.1 and rejects foreign `Host` / `Origin` |
 | `template.html` | The whole UI. Static mode embeds a report, app mode fetches from the API | Renders only; no scoring logic |
-| `guide.html` | The Guide: how to use SDLC360 with a coding agent in another repository, one `<section>` per tab (Overview, For the agent, For you, Architecture, API) | No script. The app shows it as a page like Criteria (`#guide/<tab>`); `/guide` serves it plain to `curl`, every tab in a row, and sends a browser to the app |
+| `guide.html` | The Guide: how to use SDLC360 with a coding agent in another repository, one `<section>` per tab (For you, For the agent, Architecture) | No script. The app shows it as a page like Criteria (`#guide/<tab>`); `/guide` serves the text alone to `curl` (no styles, no diagram) and sends a browser to the app |
 
 ## Data flow of a scan
 

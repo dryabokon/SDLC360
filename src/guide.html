@@ -1,34 +1,37 @@
-<!-- The Guide: how to use SDLC 360° with a coding agent. One text, two places: the app shows it as a page like
-     Criteria, one <section> per tab (render.render_app); /guide serves it plain to an agent's curl, every section in a
-     row (render.render_guide). No script here. Links between tabs carry data-guide-tab; the app turns them into tabs. -->
-<section class="gsec" id="g-overview" data-tab="overview" data-title="Overview">
-  <div class="card">
-    <h2>How to use SDLC 360° with a coding agent</h2>
-    <p>SDLC 360° assesses a git repository against a checklist of engineering capabilities in nine aspects
-    (documentation, AI harness, skills, code review, tests, code quality, CI/CD, security, LLM usage). Each scan is a
-    <b>run</b>. In a run every check is Met, Partially met, Not met, Not applicable or Awaiting review, with the
-    evidence found, what is expected and what to do. It reads files and git history, runs no AI, and never changes the
-    repository.</p>
-    <p>A coding agent (Claude Code) working in your repository can <b>consult</b> SDLC 360°: read what is open, take
-    one finding, check it against the code, fix it on a branch. You re-assess; the two runs show whether it is closed.
-    The agent only reads SDLC 360°: it never starts a scan.</p>
-  </div>
+<!-- The Guide: how to use SDLC 360° with a coding agent. One text, two readers: the app shows it as a page like
+     Criteria, one <section> per tab (render.render_app); /guide serves the text to an agent's curl, plain, without the
+     app's styles and without the diagram (render.render_guide). No script here. -->
+<section class="gsec" id="g-you" data-tab="you" data-title="For you">
   <div class="guide-cols">
     <div class="card">
-      <h3>Start in one line</h3>
-      <p>Tell Claude Code in your repository:</p>
-      <pre class="prompt-text">SDLC 360 runs at __BASE__. Read __BASE__/guide first, then: fix hyg.lint</pre>
-      <p class="muted">The agent reads this page with <code>curl -s __BASE__/guide</code>: the same text you see.</p>
+      <h2>Fix a finding with Claude Code in your repository</h2>
+      <ol class="guide-steps">
+        <li><b>Assess</b> the repository here, if it is not in the project list yet (top left, <b>Assess a project</b>).</li>
+        <li><b>Tell Claude Code</b>, in that repository, this line and the finding:
+          <pre class="prompt-text">SDLC 360 runs at __BASE__. First read its guide with: curl -s __BASE__/guide
+Then: fix hyg.lint</pre>
+          Every finding of an assessment shows this line with its own id, under What to do.</li>
+        <li><b>Wait for its answer</b>: a commit on a branch, or "this needs your decision", or "the finding is
+          wrong" with the files.</li>
+        <li><b>Re-assess working copy</b> in the project list: it reads the folder as it is now, the checked-out
+          branch with uncommitted changes. Not plain <b>Re-assess</b>: that reads the main branch, where the change is
+          not yet.</li>
+        <li><b>Tell the agent</b>: "re-assessed, compare". It finds the new run and says what closed and what
+          regressed.</li>
+      </ol>
     </div>
     <div class="card">
-      <h3>On this page</h3>
+      <h3>Other things to ask after the first line</h3>
       <ul class="guide-steps">
-        <li><a class="lnk" href="#g-agent" data-guide-tab="agent">For the agent</a>: how it finds its run, reads a
-          finding, fixes it and checks the result.</li>
-        <li><a class="lnk" href="#g-you" data-guide-tab="you">For you</a>: assess, ask, re-assess, compare.</li>
-        <li><a class="lnk" href="#g-architecture" data-guide-tab="architecture">Architecture</a>: who talks to whom,
-          what runs where.</li>
-        <li><a class="lnk" href="#g-api" data-guide-tab="api">API</a>: every read-only request, ids and statuses.</li>
+        <li>"which critical findings are open, and are they right?"</li>
+        <li>"what does it say about our tests?"</li>
+        <li>"explain sec.no_secrets"</li>
+      </ul>
+      <h3 style="margin-top:10px">Good to know</h3>
+      <ul class="guide-steps">
+        <li>One finding at a time. You choose which.</li>
+        <li>The agent only reads SDLC 360°. It never starts a scan; you do.</li>
+        <li>A finding the agent proves wrong: pass its report on to whoever maintains SDLC 360°.</li>
       </ul>
     </div>
   </div>
@@ -37,194 +40,138 @@
 <section class="gsec" id="g-agent" data-tab="agent" data-title="For the agent">
   <div class="guide-cols">
     <div class="card">
-      <h2>For the coding agent: how to work</h2>
+      <h2>For the coding agent</h2>
+      <p>SDLC 360° assessed the repository you work in: a checklist of engineering capabilities (docs, AI harness,
+      skills, code review, tests, code quality, CI/CD, security, LLM usage), each check Met, Partially met or Not met
+      with evidence. It is a source you consult, read only. The person chooses the finding and re-assesses.</p>
       <ol class="guide-steps">
-        <li><b>Find your run</b> by your repository's folder or URL:
-          <code>curl -s "__BASE__/api/findings?repo=&lt;your folder or github.com/owner/repo&gt;"</code>.
-          It returns the newest run: <code>run</code>, <code>commit</code>, <code>branch</code>,
-          <code>assessed_at</code> and the open <code>findings</code> in the order to fix them. A 404 means the
-          repository has not been assessed: ask the person to assess it.</li>
-        <li><b>Check the run is current.</b> Compare <code>commit</code> with <code>git rev-parse HEAD</code>. If your
-          code has moved on, a finding may already be fixed or changed: say so.</li>
-        <li><b>Read one finding</b>: <code>curl -s "__BASE__/api/handoff?run=&lt;run&gt;&amp;id=&lt;finding&gt;"</code>.
-          The <code>prompt</code> holds Expected, Found, What to do, how SDLC 360 checks it, what it cannot see, and
+        <li><b>Find your run</b> by your folder, as <code>git rev-parse --show-toplevel</code> prints it:
+          <code>curl -s "__BASE__/api/findings?repo=D:/path/to/repo"</code> (forward slashes; <code>/d/path</code>
+          works too). It returns the newest run: <code>run</code>, <code>commit</code>, <code>branch</code>,
+          <code>assessed_at</code> and the open <code>findings</code> in the order to fix them. On 404 try
+          <code>repo=github.com/owner/repo</code>: a repository assessed by its URL is found by its URL, one assessed
+          as a folder by its folder. Still 404: ask the person to assess it.</li>
+        <li><b>Check the run against your HEAD</b>: <code>commit</code> and <code>branch</code> against
+          <code>git rev-parse HEAD</code> and your branch. A run usually reads the main branch; if you are on another
+          branch or ahead, judge the finding at your HEAD and say what differs. The person's <b>Re-assess working
+          copy</b> reads the checked-out branch with uncommitted changes.</li>
+        <li><b>Read the finding</b>: <code>curl -s "__BASE__/api/handoff?run=&lt;run&gt;&amp;id=&lt;finding&gt;"</code>.
+          Its <code>prompt</code> holds Expected, Found, What to do, how SDLC 360° checks it, what it cannot see, and
           the steps.</li>
-        <li><b>Check it against the code.</b> SDLC 360 reads files, not intent, and can be wrong. If the finding does
-          not hold, say why (see the report on the right) and change nothing.</li>
-        <li><b>Fix it</b>, unless it needs a decision by people (who approves changes, policy, architecture): then say
-          so. The smallest real change on a branch, one finding per commit, the project's tests green. A file that only
-          matches what SDLC 360 looks for (empty, a template, a stub) does not count.</li>
-        <li><b>Hand back</b>: what changed, the commit, and ask the person to press <b>Re-assess working copy</b>.
-          When they say it is done, find the new run yourself (step 1 again: the newest run, its <code>branch</code>
-          is <code>working copy</code>) and compare it with the run you started from:
-          <code>curl -s "__BASE__/api/verify?before=&lt;run&gt;&amp;after=&lt;new run&gt;"</code>. The finding is
-          closed only if it is under <code>closed</code> and <code>regressed</code> is empty.</li>
+        <li><b>Check it against the code.</b> SDLC 360° reads files, not intent, and can be wrong. If it does not hold,
+          report it (below) and change nothing.</li>
+        <li><b>Fix it</b>, unless it needs a decision by people: who approves changes, policy, architecture, or a
+          change across most of the repository (a reformat of every file, a rename). Then say so and stop. Otherwise:
+          the smallest real change, on your current branch or a new one, never the main branch; one commit; the checks
+          this repository's AGENTS.md / CLAUDE.md asks for before a commit stay green.</li>
+        <li><b>Meet Expected, not the check.</b> Read "What it cannot see": SDLC 360° may accept less than Expected
+          (an empty file, a lint-only config for a formatter). That does not count; do the real thing and say where
+          the check would pass without it. If What to do needs what another finding covers (CI for a check run in
+          CI), say so and leave it to that finding.</li>
+        <li><b>Hand back</b>: what changed and the commit; ask the person to press <b>Re-assess working copy</b>.</li>
+        <li><b>Compare</b> when they say it is done: step 1 again gives the new run (its <code>branch</code> is
+          <code>working copy</code>), then
+          <code>curl -s "__BASE__/api/verify?before=&lt;your first run&gt;&amp;after=&lt;new run&gt;"</code>. Closed
+          only if the finding is under <code>closed</code> and <code>regressed</code> is empty. If
+          <code>same_scanner</code> is false, SDLC 360° itself changed between the runs: say so.</li>
       </ol>
     </div>
     <div class="card">
       <h3>Rules</h3>
       <ul class="guide-steps">
-        <li>Read only: GET requests with <code>curl -s</code>. Never start scans, never change anything through
-          SDLC 360, never write into its folder.</li>
-        <li>One finding at a time, chosen by the person. Not a batch.</li>
+        <li>Only GET requests, with <code>curl -s</code>. Never start a scan, never write into SDLC 360°.</li>
+        <li>One finding, the one the person named. Not a batch.</li>
         <li>Your word does not close a finding; the comparison of two runs does.</li>
-        <li>If <code>same_scanner</code> is false, SDLC 360 itself changed between the runs: say so before you
-          trust a change.</li>
-        <li>If your fetch tool summarises pages, read this one with <code>curl -s __BASE__/guide</code>.</li>
       </ul>
-      <h3 style="margin-top:10px">When a finding is wrong, report it like this</h3>
+      <h3 style="margin-top:10px">A wrong finding: report it like this</h3>
       <pre class="prompt-text">SDLC 360 finding is wrong: &lt;id&gt; in run &lt;run&gt;
 It says: &lt;status and the Found line&gt;
 In fact: &lt;what the code does, one or two sentences&gt;
 Files: &lt;path:line&gt;, &lt;path:line&gt;</pre>
-      <p class="muted">The person passes it to whoever maintains SDLC 360, so the check gets fixed for every
-      repository.</p>
+      <h3 style="margin-top:10px">Ids and statuses</h3>
+      <p>Check ids <code>&lt;aspect&gt;.&lt;name&gt;</code> (<code>test.ci</code>); a skill of the repository
+      <code>skill:&lt;name&gt;</code>. Statuses <code>fail</code> Not met, <code>partial</code> Partially met,
+      <code>pass</code> Met, <code>na</code> Not applicable, <code>review</code> Awaiting review. A run id is a folder
+      name, such as <code>20261130-101850_DTC</code>.</p>
     </div>
   </div>
-</section>
-
-<section class="gsec" id="g-you" data-tab="you" data-title="For you">
-  <div class="guide-cols">
-    <div class="card">
-      <h2>For you</h2>
-      <ol class="guide-steps">
-        <li><b>Assess your repository</b>, if it is not there yet: open the project list (top left), under
-          <b>Assess a project</b> enter the folder or the GitHub URL, <b>Assess</b>.</li>
-        <li><b>Tell Claude Code in that repository</b> one line, then what you want:
-          <pre class="prompt-text">SDLC 360 runs at __BASE__. Read __BASE__/guide first, then: fix hyg.lint</pre>
-          Each finding in the assessment shows this line with its own id.</li>
-        <li><b>Re-assess to see the change.</b> In the project list press <b>Re-assess working copy</b>: it reads
-          the folder as it is now, the agent's branch and uncommitted changes included. Plain <b>Re-assess</b> reads
-          the main branch and does not see the change yet. Or:
-          <code>python sdlc.py scan &lt;folder&gt; --ref working-copy --no-history</code></li>
-        <li><b>Compare.</b> Tell the agent "re-assessed, compare", or run
-          <code>python sdlc.py handoff &lt;before&gt; --verify &lt;after&gt;</code>: what closed, what regressed.</li>
-      </ol>
-    </div>
-    <div class="card">
-      <h3>What to ask</h3>
-      <ul class="guide-steps">
-        <li>"fix test.ci": one finding, end to end.</li>
-        <li>"which critical findings are open, and are they right?": a review, no changes.</li>
-        <li>"what does it say about our tests?": one aspect explained against your code.</li>
-        <li>"explain sec.no_secrets": what is checked and what it cannot see.</li>
-      </ul>
-      <h3 style="margin-top:10px">What to expect back</h3>
-      <ul class="guide-steps">
-        <li>Fixed: a branch, one commit, and a request to re-assess the working copy.</li>
-        <li>Needs people: a decision the agent will not take for you (approvals, policy, architecture).</li>
-        <li>Wrong finding: a short report with the files. Pass it on to whoever maintains SDLC 360.</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<section class="gsec" id="g-architecture" data-tab="architecture" data-title="Architecture">
-  <div class="card">
-    <h2>Architecture: who talks to whom</h2>
-    <svg class="arch" viewBox="0 0 960 400" role="img" aria-label="You assess the repository in the SDLC 360 app; you ask Claude Code in your repository to fix a finding; the agent reads the finding through the read-only API, fixes it on a branch; you re-assess the working copy; the agent compares the two runs.">
-      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
-      <path class="ln" d="M120 80C120 26 840 26 840 80" marker-end="url(#arr)"/>
-      <text class="lb" x="480" y="30" text-anchor="middle">2 you ask: "Read /guide, then fix test.ci"</text>
-      <rect class="bx you" x="20" y="80" width="200" height="64" rx="10"/>
-      <text class="tt" x="120" y="108" text-anchor="middle">You</text>
-      <text class="st" x="120" y="128" text-anchor="middle">in the browser</text>
-      <rect class="bx app" x="370" y="72" width="240" height="80" rx="10"/>
-      <text class="tt" x="490" y="98" text-anchor="middle">SDLC 360° app</text>
-      <text class="st" x="490" y="118" text-anchor="middle">__BASE__</text>
-      <text class="st" x="490" y="136" text-anchor="middle">pages + read-only API</text>
-      <rect class="bx agent" x="740" y="80" width="200" height="64" rx="10"/>
-      <text class="tt" x="840" y="108" text-anchor="middle">Claude Code</text>
-      <text class="st" x="840" y="128" text-anchor="middle">in your repository</text>
-      <path class="ln" d="M220 112H366" marker-end="url(#arr)"/>
-      <text class="lb" x="295" y="104" text-anchor="middle">1 Assess</text>
-      <text class="lb" x="295" y="130" text-anchor="middle">5 Re-assess working copy</text>
-      <path class="ln" d="M740 112H614" marker-end="url(#arr)"/>
-      <text class="lb" x="677" y="104" text-anchor="middle">3 read a finding</text>
-      <text class="lb" x="677" y="130" text-anchor="middle">6 compare runs</text>
-      <rect class="bx" x="370" y="210" width="240" height="64" rx="10"/>
-      <text class="tt" x="490" y="236" text-anchor="middle">Scanner</text>
-      <text class="st" x="490" y="256" text-anchor="middle">Python, no AI, code stays here</text>
-      <path class="ln" d="M490 152V206" marker-end="url(#arr)"/>
-      <text class="lb" x="498" y="184">runs a scan</text>
-      <rect class="bx" x="370" y="330" width="240" height="56" rx="10"/>
-      <text class="tt" x="490" y="354" text-anchor="middle">runs/&lt;run&gt;/report.json</text>
-      <text class="st" x="490" y="374" text-anchor="middle">every check: verdict + evidence</text>
-      <path class="ln" d="M490 274V326" marker-end="url(#arr)"/>
-      <text class="lb" x="498" y="306">writes a run</text>
-      <path class="ln dash" d="M370 358H340V172H400V156" marker-end="url(#arr)"/>
-      <text class="lb" x="332" y="266" text-anchor="end">the app reads runs</text>
-      <rect class="bx repo" x="740" y="210" width="200" height="120" rx="10"/>
-      <text class="tt" x="840" y="238" text-anchor="middle">Your repository</text>
-      <text class="st" x="840" y="262" text-anchor="middle">main branch</text>
-      <text class="st" x="840" y="282" text-anchor="middle">the agent's branch</text>
-      <text class="st" x="840" y="302" text-anchor="middle">working copy</text>
-      <path class="ln" d="M840 144V206" marker-end="url(#arr)"/>
-      <text class="lb" x="848" y="180">4 fix on a branch</text>
-      <path class="ln dash" d="M740 242H614" marker-end="url(#arr)"/>
-      <text class="lb" x="677" y="234" text-anchor="middle">read, never written</text>
-    </svg>
-  </div>
-  <div class="guide-cols">
-    <div class="card">
-      <h3>The loop, step by step</h3>
-      <ol class="guide-steps">
-        <li><b>You assess</b> the repository in the app. The scanner reads its main branch and writes a run.</li>
-        <li><b>You ask</b> Claude Code in the repository: one line, one finding.</li>
-        <li><b>The agent reads</b> its run and the finding through the read-only API, and checks it against the
-          code.</li>
-        <li><b>The agent fixes</b> it on a branch, one commit, and hands back.</li>
-        <li><b>You re-assess the working copy</b>: the scanner reads the folder as it is now and writes a new run.</li>
-        <li><b>The agent compares</b> the two runs: closed, regressed, still open.</li>
-      </ol>
-    </div>
-    <div class="card">
-      <h3>What runs where</h3>
-      <ul class="guide-steps">
-        <li><b>Everything is local</b>: the app, the scanner and the runs are on your machine; no code and no
-          report leaves it. No AI judges the checks: rules in Python, each verdict with its evidence.</li>
-        <li><b>The scanner only reads</b> your repository: files in place, history from a throw-away clone.</li>
-        <li><b>The agent only reads</b> SDLC 360°: GET requests, no scans. It writes only to its own repository, on a
-          branch.</li>
-        <li><b>The person decides</b>: which finding, when to re-assess, whether to merge.</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<section class="gsec" id="g-api" data-tab="api" data-title="API">
   <div class="card" style="padding:0">
-    <h2 style="padding:12px 14px 0">All read-only requests</h2>
+    <h3 style="padding:12px 14px 0">Every request (GET, JSON, read only)</h3>
     <table class="cktab">
       <colgroup><col style="width:22%"><col style="width:38%"><col></colgroup>
-      <thead><tr><th>Question</th><th>Request</th><th>Answer (JSON)</th></tr></thead>
+      <thead><tr><th>Question</th><th>Request</th><th>Answer</th></tr></thead>
       <tbody>
-        <tr><td>What is open in my repository?</td><td><code>GET __BASE__/api/findings?repo=&lt;folder or URL&gt;</code></td>
-          <td><code>{run, source, commit, branch, assessed_at, findings: [{id, kind, title, status}]}</code> of the newest
-          run. <code>?run=&lt;run&gt;</code> instead of <code>repo</code> for a given run.</td></tr>
-        <tr><td>One finding in full</td><td><code>GET __BASE__/api/handoff?run=&lt;run&gt;&amp;id=&lt;finding&gt;</code></td>
+        <tr><td>What is open in my repository?</td><td><code>__BASE__/api/findings?repo=&lt;folder or URL&gt;</code></td>
+          <td><code>{run, source, commit, branch, assessed_at, findings: [{id, kind, title, status}]}</code> of the
+          newest run; <code>?run=&lt;run&gt;</code> for a given run.</td></tr>
+        <tr><td>One finding in full</td><td><code>__BASE__/api/handoff?run=&lt;run&gt;&amp;id=&lt;finding&gt;</code></td>
           <td><code>{prompt}</code>: Expected, Found, What to do, how it is checked, what it cannot see, the steps.</td></tr>
-        <tr><td>What changed between two runs?</td><td><code>GET __BASE__/api/verify?before=&lt;run&gt;&amp;after=&lt;run&gt;</code></td>
+        <tr><td>What changed between two runs?</td><td><code>__BASE__/api/verify?before=&lt;run&gt;&amp;after=&lt;run&gt;</code></td>
           <td><code>regressed</code>, <code>closed</code>, <code>improved</code>, <code>changed</code>,
-          <code>still_open</code>, each <code>[{id, title, before, after}]</code>; <code>same_scanner</code> is false
-          when SDLC 360 itself changed between them.</td></tr>
-        <tr><td>Which repositories and runs are there?</td><td><code>GET __BASE__/api/projects</code></td>
+          <code>still_open</code>, each <code>[{id, title, before, after}]</code>; <code>same_scanner</code>.</td></tr>
+        <tr><td>Which repositories and runs?</td><td><code>__BASE__/api/projects</code></td>
           <td><code>[{source, name, runs: [{id, generated_at, score}]}]</code>, newest run first.</td></tr>
-        <tr><td>The whole assessment</td><td><code>GET __BASE__/api/runs/&lt;run&gt;</code></td>
+        <tr><td>The whole assessment</td><td><code>__BASE__/api/runs/&lt;run&gt;</code></td>
           <td>Every aspect and check with <code>status</code>, <code>evidence</code>, <code>recommendation</code>,
-          <code>method</code> and the quotes it rests on. Large: prefer the requests above.</td></tr>
-        <tr><td>The checklist itself</td><td><code>GET __BASE__/api/criteria</code></td>
-          <td>Every capability, how critical it is and how it is judged.</td></tr>
-        <tr><td>This page</td><td><code>GET __BASE__/guide</code></td>
-          <td>HTML, every tab in a row. A browser opening it is sent to the Guide page of the app.</td></tr>
+          <code>method</code>. Large: prefer the requests above.</td></tr>
+        <tr><td>The checklist</td><td><code>__BASE__/api/criteria</code></td>
+          <td>Every capability, how critical it is, how it is judged.</td></tr>
       </tbody>
     </table>
   </div>
-  <div class="card">
-    <h3>Ids and statuses</h3>
-    <p>Statuses: <code>pass</code> Met, <code>partial</code> Partially met, <code>fail</code> Not met, <code>na</code>
-    Not applicable, <code>review</code> Awaiting review. Finding ids: <code>&lt;aspect&gt;.&lt;name&gt;</code> for a
-    check (<code>test.ci</code>), <code>skill:&lt;name&gt;</code> for a skill of the project. A run id is the run's
-    folder name, such as <code>20261130-101850_DTC</code>.</p>
+</section>
+
+<section class="gsec" id="g-architecture" data-tab="architecture" data-title="Architecture" data-agent="no">
+  <div class="card arch-card">
+    <svg class="arch" viewBox="0 0 960 420" role="img" aria-label="You, the SDLC 360 app, the scanner, the runs, Claude Code and your repository, and the six steps between them">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+        <marker id="arr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-a" d="M0 0L10 5L0 10z"/></marker>
+      </defs>
+      <path class="ln acc" d="M100 92C100 40 840 40 840 92" marker-end="url(#arr-a)"/>
+      <circle class="num" cx="330" cy="22" r="11"/><text class="nt" x="330" y="26" text-anchor="middle">2</text>
+      <text class="lb" x="348" y="26">you ask: "Read the guide, then fix test.ci"</text>
+      <rect class="bx you" x="20" y="92" width="160" height="72" rx="12"/>
+      <text class="tt" x="100" y="124" text-anchor="middle">You</text>
+      <text class="st" x="100" y="144" text-anchor="middle">choose, re-assess, merge</text>
+      <rect class="bx app" x="370" y="84" width="240" height="88" rx="12"/>
+      <text class="tt" x="490" y="116" text-anchor="middle">SDLC 360°</text>
+      <text class="st" x="490" y="136" text-anchor="middle">app + read-only API</text>
+      <text class="st" x="490" y="154" text-anchor="middle">on your machine</text>
+      <rect class="bx agent" x="740" y="92" width="200" height="72" rx="12"/>
+      <text class="tt" x="840" y="124" text-anchor="middle">Claude Code</text>
+      <text class="st" x="840" y="144" text-anchor="middle">in your repository</text>
+      <path class="ln" d="M180 118H366" marker-end="url(#arr)"/>
+      <path class="ln" d="M180 140H366" marker-end="url(#arr)"/>
+      <circle class="num" cx="198" cy="104" r="9"/><text class="nt sm" x="198" y="108" text-anchor="middle">1</text>
+      <text class="lb" x="212" y="108">Assess</text>
+      <circle class="num" cx="198" cy="156" r="9"/><text class="nt sm" x="198" y="160" text-anchor="middle">5</text>
+      <text class="lb" x="212" y="160">Re-assess working copy</text>
+      <path class="ln acc" d="M740 118H614" marker-end="url(#arr-a)"/>
+      <path class="ln acc" d="M740 140H614" marker-end="url(#arr-a)"/>
+      <circle class="num" cx="640" cy="104" r="9"/><text class="nt sm" x="640" y="108" text-anchor="middle">3</text>
+      <text class="lb" x="654" y="108">read a finding</text>
+      <circle class="num" cx="640" cy="156" r="9"/><text class="nt sm" x="640" y="160" text-anchor="middle">6</text>
+      <text class="lb" x="654" y="160">compare runs</text>
+      <rect class="bx" x="370" y="226" width="240" height="64" rx="12"/>
+      <text class="tt" x="490" y="254" text-anchor="middle">Scanner</text>
+      <text class="st" x="490" y="274" text-anchor="middle">rules in Python, no AI</text>
+      <path class="ln" d="M490 172V222" marker-end="url(#arr)"/>
+      <rect class="bx" x="370" y="344" width="240" height="60" rx="12"/>
+      <text class="tt" x="490" y="370" text-anchor="middle">Runs</text>
+      <text class="st" x="490" y="390" text-anchor="middle">verdict + evidence per check</text>
+      <path class="ln" d="M490 290V340" marker-end="url(#arr)"/>
+      <path class="ln dash" d="M370 374H330V196H420V176" marker-end="url(#arr)"/>
+      <rect class="bx repo" x="740" y="226" width="200" height="120" rx="12"/>
+      <text class="tt" x="840" y="256" text-anchor="middle">Your repository</text>
+      <text class="st" x="840" y="282" text-anchor="middle">main branch</text>
+      <text class="st" x="840" y="302" text-anchor="middle">the agent's branch</text>
+      <text class="st" x="840" y="322" text-anchor="middle">working copy</text>
+      <path class="ln acc" d="M840 164V222" marker-end="url(#arr-a)"/>
+      <circle class="num" cx="858" cy="193" r="9"/><text class="nt sm" x="858" y="197" text-anchor="middle">4</text>
+      <text class="lb" x="872" y="197">fix, one commit</text>
+      <path class="ln dash" d="M740 258H614" marker-end="url(#arr)"/>
+      <text class="lb" x="677" y="250" text-anchor="middle">read only</text>
+    </svg>
   </div>
 </section>
