@@ -1186,7 +1186,8 @@ const promptBox = (url, label, steps) => `<div class="prompt" data-prompt-url="$
   ${steps ? `<ol class="prompt-steps">${steps.map((s) => `<li>${s}</li>`).join("")}</ol>` : ""}
   <details><summary>Show prompt</summary><pre class="prompt-text">Loading…</pre></details></div>`;
 const handoffBtn = (id) => MODE === "app" && CURRENT_RUN
-  ? promptBox(`/api/handoff?run=${encodeURIComponent(CURRENT_RUN)}&id=${encodeURIComponent(id)}`, "Prompt for Claude Code") : "";
+  ? promptBox(`/api/handoff?run=${encodeURIComponent(CURRENT_RUN)}&id=${encodeURIComponent(id)}`, "Prompt for Claude Code")
+    + `<div class="muted" style="font-size:12px;margin-top:6px">Or tell Claude Code in your project: <code>SDLC 360 runs at ${esc(location.origin)}. Read ${esc(location.origin)}/guide first, then fix ${esc(id)}.</code> <a href="/guide" target="_blank">Guide</a></div>` : "";
 function fillPrompts() {
   document.querySelectorAll("[data-prompt-url]").forEach((box) => {
     const text = box.querySelector(".prompt-text");
