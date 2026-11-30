@@ -163,6 +163,9 @@ GROUPS = (
 )
 
 
+SCANNER_CHANGED = "WARNING: SDLC360 itself changed between the two runs; a verdict may have moved because of the scanner, not the change."
+
+
 def _group(before: str, after: str, open_: tuple, done: str, worse: tuple) -> str | None:
     if before in open_:
         if after == done:
@@ -181,6 +184,8 @@ def verify(before: Path, after: Path) -> dict:
     b, a = _load(before), _load(after)
     out: dict = {"before": before.name, "after": after.name, "source": b["repo"]["source"]}
     out["same_source"] = b["repo"]["source"] == a["repo"]["source"]
+    sb, sa = _scanner(before), _scanner(after)
+    out["same_scanner"] = not (sb and sa and sb != sa)  # unknown counts as the same: old runs have no manifest sha
     out.update({k: [] for k, _ in GROUPS})
     now = _checks(a)
     for cid, (_, c) in _checks(b).items():
@@ -207,15 +212,29 @@ def verify(before: Path, after: Path) -> dict:
 
 
 def later_runs(run_dir: Path) -> list[Path]:
-    """The runs of the same repository made after this one, oldest first: the agent's re-checks. A run id starts with
-    its time and ends with the repository's name, so only those siblings are opened."""
+    """The agent's re-checks of this run, oldest first: later runs of the same repository at its working copy, or at a
+    named branch or commit other than this run's commit. A re-assessment of the main branch, or a calibration pinned at
+    the same commit, is not a re-check: what it closed was not the agent's work. A run id starts with its time and ends
+    with the repository's name, so only those siblings are opened."""
     _, _, name = run_dir.name.partition("_")
-    source = _load(run_dir)["repo"]["source"]
+    base = _load(run_dir)["repo"]
+    sha = (base.get("head") or {}).get("sha")
     out = []
     for d in sorted(run_dir.parent.glob(f"*_{name}")):
-        if d.name > run_dir.name and (d / "report.json").is_file() and _load(d)["repo"]["source"] == source:
+        if d.name <= run_dir.name or not (d / "report.json").is_file():
+            continue
+        repo = _load(d)["repo"]
+        kind = (repo.get("ref") or {}).get("kind")
+        moved = kind == "given" and (repo.get("head") or {}).get("sha") != sha
+        if repo["source"] == base["source"] and (kind == WORKING_COPY or moved):
             out.append(d)
     return out
+
+
+def _scanner(run_dir: Path) -> str | None:
+    """The SDLC360 commit a run was made with (its manifest), to tell a verdict moved by the scanner from one moved by a fix."""
+    f = run_dir / "manifest.json"
+    return (json.loads(f.read_text(encoding="utf-8")).get("tool") or {}).get("git_sha") if f.is_file() else None
 
 
 def brief(run_dir: Path) -> dict:
@@ -295,6 +314,8 @@ def verify_text(v: dict) -> str:
     lines = [f"{v['source']}: {v['before']} -> {v['after']}"]
     if not v["same_source"]:
         lines.append("WARNING: the two runs are of different sources; compare two runs of one repository.")
+    if not v["same_scanner"]:
+        lines.append(SCANNER_CHANGED)
     for key, name in GROUPS:
         lines.append(f"{name}: {len(v[key])}")
         for i in v[key]:

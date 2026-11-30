@@ -9,6 +9,9 @@
   prompt as text. The tab shows the progress: the newest later run of the repository against this one. `/api/brief`.
   Windows paths in the commands are quoted, so an agent's bash keeps the backslashes. Two scans in one second no
   longer share a run folder (the second wrote over the first): the later one takes the next free second.
+  Progress counts only the agent's re-checks (the working copy, or another branch or commit), not a re-assessment of
+  main or a calibration at the same commit, and warns when SDLC360 itself changed between the runs. Opened from
+  `/agent/<run>`, the app drops `?run=` from the address, and another project opens at its overview.
 
 - **The agent's fix is checked by a re-scan, not by the agent.** `python sdlc.py handoff <before> --verify <after>`
   (and `/api/verify`) sorts every finding: regressed, closed, improved, changed, still open; exit 1 on a regression. A

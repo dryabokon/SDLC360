@@ -578,10 +578,11 @@ function fixView() {
     const box = (label, text) => `<div class="prompt"><div class="prompt-head"><span class="lbl">${label}</span><button class="icon-btn" type="button" data-copy-prompt>Copy</button><span class="muted" data-copy-msg></span></div><pre class="prompt-text">${esc(text)}</pre></div>`;
     const p = b.progress, item = (i) => `<li><span class="cid">${esc(i.id)}</span> ${esc(VLABEL[i.before] || i.before)} → ${esc(VLABEL[i.after] || i.after)} · ${esc(i.title)}`
       + (i.cannot_see ? `<div class="muted" style="font-size:11.5px">Check by hand that the change is real. SDLC360 cannot see: ${esc(i.cannot_see)}</div>` : "") + `</li>`;
-    const progress = p ? `<div class="muted" style="margin-bottom:6px">${b.rechecks} re-check${b.rechecks === 1 ? "" : "s"}; the last, ${esc(p.after)} (${esc(p.at.replace("T", " "))}), against this run:</div>`
-        + FIX_GROUPS.map(([k, name]) => `<span class="chip">${name}: ${p[k].length}</span>`).join("")
+    const progress = p ? `<div class="muted" style="margin-bottom:6px">${b.rechecks} re-check${b.rechecks === 1 ? "" : "s"} by the agent; the last, ${esc(p.after)} (${esc(p.at.replace("T", " "))}), against this run:</div>`
+        + (p.same_scanner ? "" : `<div class="err" style="margin-bottom:6px">SDLC360 itself changed between the two runs: a verdict may have moved because of the scanner, not the agent's change.</div>`)
+        + `<div style="display:flex;flex-wrap:wrap;gap:4px">${FIX_GROUPS.map(([k, name]) => `<span class="chip">${name}: ${p[k].length}</span>`).join("")}</div>`
         + FIX_GROUPS.filter(([k]) => k !== "still_open" && p[k].length).map(([k, name]) => `<div style="margin-top:8px"><b>${name}</b><ul class="evl">${p[k].map(item).join("")}</ul></div>`).join("")
-      : `<div class="muted">No re-check yet. Each fix the agent makes is re-scanned, and the result shows here.</div>`;
+      : `<div class="muted">No re-check by the agent yet. Each fix it makes is re-scanned (its working copy or branch), and the result shows here. A plain re-assessment of the main branch does not count.</div>`;
     const rows = b.findings.map((f, i) => `<tr><td class="st" style="text-align:right">${i + 1}</td><td class="cid">${esc(f.id)}</td>
       <td class="st">${esc(VLABEL[f.status] || f.status)}</td>
       <td>${f.aspect ? `<a href="#" style="color:var(--series-1);text-decoration:none" data-run="${esc(b.run)}" data-aspect="${esc(f.aspect)}" data-check="${esc(f.id)}">${esc(f.title)}</a>` : esc(f.title)}</td></tr>`).join("");
@@ -1244,13 +1245,15 @@ function renderProjects() {
     : `<div class="muted" style="padding:4px 8px 8px">Nothing assessed yet — add a project below.</div>`;
   $("#proj-list").querySelectorAll(".proj").forEach((row) => row.onclick = (e) => {
     const p = PROJECTS[+row.dataset.i]; if (e.target.closest("[data-rescan]")) { e.stopPropagation(); startScan(p.target, p.runs[0].profile); return; }
-    panel.classList.remove("on"); loadProject(p); });
+    panel.classList.remove("on"); if (state.sub === "fix") { state.sub = "overview"; history.replaceState(null, "", "#assessment/overview"); }  // another project: its overview
+    loadProject(p); });
 }
 function loadProject(p) { current = p; CURRENT_RUN = p.runs[0].id; store("sdlc360-project", p.source);
   return api(`/api/runs/${encodeURIComponent(p.runs[0].id)}`).then((rep) => { REPORT = rep; setProjectName(); renderProjects(); render(); }); }
 function refreshProjects() {
   return api("/api/projects").then((ps) => { PROJECTS = ps; renderProjects();
     const run = new URLSearchParams(location.search).get("run");  // ?run=<id> (from /agent/<id>) opens that run, not the newest
+    if (run) history.replaceState(null, "", location.pathname + location.hash);  // once: the dropdown and a reload work as usual
     if (run && ps.some((x) => x.runs.some((r) => r.id === run))) return openRun(run, state.sub);
     const q = new URLSearchParams(location.search).get("project"), want = store("sdlc360-project");  // ?project=<name> opens that project
     const p = (q && ps.find((x) => x.name.toLowerCase().includes(q.toLowerCase()))) || ps.find((x) => x.source === want) || ps[0];

@@ -75,6 +75,21 @@ def test_the_brief_has_the_findings_in_order_and_the_progress_of_later_runs(run,
     b = handoff.brief(run)
     assert b["rechecks"] == 1 and b["progress"]["after"] == after.name and "skill:deploy" in [i["id"] for i in b["progress"]["closed"]]
     assert handoff.later_runs(after) == []
+    plain = run_scan(source, history_points=0, runs_dir=run.parent, cache_dir=tmp_path / "cache")  # a re-assessment of main
+    assert plain.name > after.name and handoff.later_runs(run) == [after]  # not the agent's work: not progress
+    sha = _report(run)["repo"]["head"]["sha"]
+    pinned = run_scan(source, ref=sha, history_points=0, runs_dir=run.parent, cache_dir=tmp_path / "cache")  # a calibration pin
+    assert pinned.name > plain.name and handoff.later_runs(run) == [after]  # the same commit: nothing the agent did
+
+
+def test_verify_warns_when_the_scanner_changed_between_the_runs(run, tmp_path):
+    after = _copy_with(run, tmp_path, "after", {})
+    for d, sha in ((run, "a" * 40), (after, "b" * 40)):
+        (d / "manifest.json").write_text(json.dumps({"tool": {"git_sha": sha}}), encoding="utf-8")
+    v = handoff.verify(run, after)
+    assert not v["same_scanner"] and handoff.SCANNER_CHANGED in handoff.verify_text(v)
+    (after / "manifest.json").unlink()  # an old run without a manifest: no warning on a guess
+    assert handoff.verify(run, after)["same_scanner"]
 
 
 def _copy_with(run, tmp_path, name, statuses):

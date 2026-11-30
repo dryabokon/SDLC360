@@ -12,7 +12,12 @@ repository's folder:
 > Read http://127.0.0.1:8360/agent/&lt;run&gt; and follow it.
 
 `/agent/<run>` is one address with two faces. A browser is sent to the app's Fix with an agent view: how to start, the
-progress (the newest later run of the repository against this one, grouped as below) and the findings in order. Anything
+progress and the findings in order. The progress is the newest re-check against this run, grouped as below. A re-check
+is a later run of the repository at its working copy, or at a branch or commit other than this run's. A re-assessment of
+the main branch or a calibration pinned at the same commit is not one: what it closed was not the agent's work. When
+SDLC360 itself changed between the two runs (the commit in their `manifest.json`), the view and `--verify` say so: a
+verdict may have moved because of the scanner. The address is cleared once the run is open, so the project dropdown
+and a reload work as usual, and another project opens at its overview. Anything
 else (`curl`, an agent's fetch) gets the brief as markdown: the rules, the steps for each finding with every command
 spelled out, and the findings in order. `/agent/<run>?as=text` shows the text in a browser. `/agent/<run>/<finding>` is
 that finding's prompt as text. The brief tells an agent whose fetch tool summarises pages to read it with `curl`.
