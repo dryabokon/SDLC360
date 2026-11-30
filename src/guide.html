@@ -51,7 +51,8 @@
           so. The smallest real change on a branch, one finding per commit, the project's tests green. A file that only
           matches what SDLC 360 looks for (empty, a template, a stub) does not count.</li>
         <li><b>Hand back</b>: what changed, the commit, and ask the person to re-assess the working copy (step 3 for
-          the person). When they give you the new run id, compare:
+          the person). When they say it is done, find the new run yourself (step 1 again: the newest run, its
+          <code>branch</code> is <code>working copy</code>) and compare it with the run you started from:
           <code>curl -s "__BASE__/api/verify?before=&lt;run&gt;&amp;after=&lt;new run&gt;"</code>. The finding is
           closed only if it is under <code>closed</code> and <code>regressed</code> is empty.</li>
       </ol>
