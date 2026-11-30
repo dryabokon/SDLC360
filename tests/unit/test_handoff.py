@@ -156,7 +156,9 @@ def test_endpoint(run, tmp_path):
         c.request("GET", "/guide")
         r = c.getresponse()
         page = r.read().decode("utf-8")
-        assert r.status == 200 and "<script" not in page  # a browser and curl read the same text
+        head, body = page.split("</head>", 1)
+        assert r.status == 200 and "<script" not in body  # a browser and curl read the same text
+        assert 'class="brand"' in body and "--surface" in head  # the app's header and styles, not a page of its own
         assert f"http://127.0.0.1:{port}/api/findings?run=" in page and f"curl -s http://127.0.0.1:{port}/guide" in page
     finally:
         httpd.shutdown()
