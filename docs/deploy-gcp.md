@@ -38,6 +38,9 @@ through `GIT_CONFIG_*` variables: it is not in a command line, an error message,
 sent to the hosts in `SDLC360_GIT_HOSTS` only. Use a token with `read_repository` only, ideally of a technical account:
 whoever can open the app can assess every repository that token can read.
 
+An organisation's mark: `SDLC360_BRAND=<file.html>` (a logo and its own styles, kept outside this repository) is
+copied into the image as `src/brand.html` and shown at the left of the header. Without it the header is SDLC 360° alone.
+
 Azure DevOps: `SDLC360_GIT_HOSTS=dev.azure.com` and a personal access token with **Code (Read)** only as
 `SDLC360_GIT_TOKEN`. Paste `https://dev.azure.com/<org>/<project>/_git/<repo>` (the clone URL with `<org>@` works too).
 Re-assess lists the repository's branches on the host (`/api/remote-branches`, one `git ls-remote`, no clone); its

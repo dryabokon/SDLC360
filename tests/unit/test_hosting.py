@@ -107,6 +107,16 @@ def test_hosted_request_needs_iap_user_and_same_origin():
     assert not hosted_request("x.run.app", "https://evil.example", "accounts.google.com:me@example.com")
 
 
+def test_brand_only_when_a_deployment_gives_one(monkeypatch, tmp_path):
+    from src import render
+
+    monkeypatch.setattr(render, "BRAND", tmp_path / "brand.html")
+    assert "osy-logo" not in render_app()
+    (tmp_path / "brand.html").write_text('<a class="osy-logo">OSY</a>', encoding="utf-8")
+    page = render_app()
+    assert '<header class="brand">\n  <a class="osy-logo">OSY</a>' in page
+
+
 def test_page_knows_it_is_hosted(monkeypatch):
     assert "const HOSTED = /*__HOSTED__*/false;" in render_app()
     monkeypatch.setenv("SDLC360_CLOUD", "1")

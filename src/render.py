@@ -40,9 +40,18 @@ def render_guide(base: str) -> str:
     return f'{head}<p>SDLC 360° guide. A person sees it in the app at <a href="{app}">{app}</a>.</p>\n{body}</body>\n</html>\n'
 
 
+BRAND = Path(__file__).with_name("brand.html")  # never in the repository: a deployment puts it there (SDLC360_BRAND)
+
+
+def brand() -> str:
+    """The deployer's mark at the left of the header (its own styles included), or nothing."""
+    return BRAND.read_text(encoding="utf-8") if BRAND.is_file() else ""
+
+
 def render_app(base: str = "") -> str:
     """The app. `base` is this server as the browser reached it, for the examples on its Guide page."""
     page = _template().replace("__TITLE__", "SDLC 360°").replace('/*__MODE__*/"static"', '"app"').replace("<!--__GUIDE__-->", _guide(base))
+    page = page.replace("<!--__BRAND__-->", brand())
     if not hosting.cloud():
         return page
     return page.replace("/*__HOSTED__*/false", "true").replace("/*__GIT_HOSTS__*/[]", json.dumps(list(hosting.git_hosts())))

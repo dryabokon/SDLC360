@@ -9,6 +9,7 @@
 #                                      # (SDLC360_SEED_SESSIONS) kept with their latest runs, then online; no text leaves
 # Settings: .env (see .env.example). Who may open it: SDLC360_SITE_VIEWERS, comma separated
 # (domain:example.com, user:someone@example.com, group:team@example.com); default only you.
+# SDLC360_BRAND=<file.html>: a mark shown at the left of the header (an organisation's logo, its own styles), not kept here.
 # What runs where (docs/deploy-gcp.md):
 #   service sdlc360       one instance at most: scan jobs live in its memory; CPU stays on so a scan finishes
 #                         after the request that started it
@@ -95,7 +96,7 @@ deploy() {
     if gcloud secrets describe "$SECRET" > /dev/null 2>&1; then
         quiet gcloud secrets add-iam-policy-binding "$SECRET" --role=roles/secretmanager.secretAccessor \
             --member="serviceAccount:$SA" > /dev/null
-        secrets=(--set-secrets="SDLC360_GIT_TOKEN=$SECRET:latest")
+        secrets=(--set-secrets="SDLC360_GIT_TOKEN=$SECRET:latest")  # pragma: allowlist secret (a secret's name, not its value)
     else
         echo "   no SDLC360_GIT_TOKEN: only public repositories can be assessed"
     fi
@@ -107,7 +108,11 @@ deploy() {
     stage="$(mktemp -d)"
     cp -r "$ROOT/sdlc.py" "$ROOT/src" "$ROOT/assessment" "$ROOT/Dockerfile" "$ROOT/.dockerignore" "$stage/"
     find "$stage" -name __pycache__ -prune -exec rm -rf {} +
-    rm -rf "$stage"/assessment/references/*/local
+    rm -rf "$stage"/assessment/references/*/local "$stage/src/brand.html"
+    if [ -n "${SDLC360_BRAND:-}" ]; then   # the deployer's mark in the header, kept outside this repository
+        [ -f "$SDLC360_BRAND" ] || { echo "SDLC360_BRAND: no file $SDLC360_BRAND" >&2; rm -rf "$stage"; exit 1; }
+        cp "$SDLC360_BRAND" "$stage/src/brand.html"; echo "   brand: $SDLC360_BRAND"
+    fi
     gcloud builds submit "$stage" --region="$R" --tag="$IMAGE" --quiet > "$LOGS/build.log" 2>&1 \
         || { tail -20 "$LOGS/build.log"; rm -rf "$stage"; exit 1; }
     rm -rf "$stage"

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A deployment can carry its organisation's mark**: `SDLC360_BRAND=<file.html>` for `deploy/gcp/site.sh` puts it at
+  the left of the header. The file stays outside this repository (`src/brand.html` is git-ignored).
+
 - **Azure DevOps repositories by URL**, hosted and local (`SDLC360_GIT_HOSTS=dev.azure.com`). The clone used to fail
   with TF401019: Azure DevOps refuses a `.git` suffix, now left out for `…/_git/<repo>`; its `<org>@` clone URL is
   accepted. Re-assess offers the branches of any repository given by URL (`/api/remote-branches`), not only of a
