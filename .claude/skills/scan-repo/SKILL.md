@@ -26,7 +26,8 @@ description: Run an SDLC360 assessment of a GitHub or local repository and summa
    (`python sdlc.py handoff <id> --check <finding>`, Copy prompt in the app) or the line
    "SDLC 360 runs at http://127.0.0.1:8360. First read its guide with: curl -s http://127.0.0.1:8360/guide Then: ...".
    That agent only reads
-   SDLC360. After its change, re-assess (`--ref working-copy` sees a change not yet on main) and compare:
-   `python sdlc.py handoff <before> --verify <after>`.
+   SDLC360 and finds its run with `/api/findings?repo=<folder>&branch=<its branch>`. After its change, re-assess
+   (the app's Re-assess reads the folder on disk by default; the CLI needs `--ref working-copy` to see a change not
+   yet on main) and compare: `python sdlc.py handoff <before> --verify <after>`.
 
 If the scan fails, read `runs/<id>/scan.log` and `manifest.json` (`status: failed`, `error`).

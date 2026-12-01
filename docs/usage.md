@@ -48,8 +48,10 @@ at its main branch as it last fetched it: the most recently updated of `origin/H
 server. A gitflow project has `main` from months ago and its work on `develop`. Without remote branches, the same rule
 applies to the local ones. The scan reads a throw-away `git clone --shared` at that commit, so the folder and its `.git`
 are never touched, and nothing is fetched. The report header names the branch and the commit. It also warns when the
-folder last fetched more than 7 days ago (`git fetch` in the folder brings the newest commits). In the app, the scan form
-offers the folder's branches, with the main branch preselected.
+folder last fetched more than 7 days ago (`git fetch` in the folder brings the newest commits). That is the CLI's default.
+The app's default is the other way round: **Re-assess**, next to the project name, reads the folder as it is on disk
+(the checked-out branch with uncommitted changes, what the developer and the agent work on); the list beside it picks
+the main branch or another one. The Assess form offers the same list, on disk first.
 
 **Steps for the platform the project lives on.** Recommendations name GitHub, GitLab or Azure DevOps settings and files,
 as the folder's remote says (`dev.azure.com` is Azure DevOps). Without a remote, the CI files decide. `--forge`

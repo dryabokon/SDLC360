@@ -19,8 +19,9 @@ Read `README.md` first, then `docs/architecture.md`.
   with git's credentials, or the git-hosting skill with `GH_TOKEN` in `.env` (see `.env.example`):
   `python .claude/skills/git-hosting/scripts/githost.py git push origin <branch>`. The `gcp` skill shows and checks the hosted service.
 - scan: `python sdlc.py scan <url|owner/repo|path> [--no-history] [--ref <branch>|working-copy] [--forge github|gitlab|azure]`;
-  a local folder is assessed at its main branch (the most recently updated of origin/HEAD, main, master, develop) from a
-  throw-away shared clone, not at whatever is checked out
+  the CLI assesses a local folder at its main branch (the most recently updated of origin/HEAD, main, master, develop) from a
+  throw-away shared clone; the app's Re-assess (next to the project name) defaults to the folder as it is on disk
+  (`working-copy`), its list picks main or another branch. `/api/findings?repo=&branch=` gives an agent its branch's run
 - hand a finding to an agent in the assessed repository: `python sdlc.py handoff <run-id> [--list | --check <id> | --verify <later-run>]` (`src/handoff.py`); what an agent in another repository can ask the app: `src/guide.html` at `/guide`
 - calibrate: `python sdlc.py calibrate [--latest]` (the app's refresh button is `--latest`: moves the pins; writes `runs/calibrations/<id>.json`)
 - tests: `.venv/Scripts/python -m pytest --cov` (Linux/macOS: `.venv/bin/...`)
