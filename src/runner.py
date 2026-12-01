@@ -160,7 +160,7 @@ def run_scan(
             "run_id": run_dir.name,
             "status": "ok",
             "command": ["python", "sdlc.py", *sys.argv[1:]],
-            "target": target,
+            "target": source if not is_remote(source) else target,  # a folder by its full path: "." means nothing to the app
             "ref": ref,
             "assessed_ref": ref_info,
             "resolved_path": str(folder),
@@ -256,7 +256,7 @@ def list_projects(runs_dir: Path = DEFAULT_RUNS) -> list[dict]:
             src,
             {
                 "source": src,
-                "target": man.get("target", src),
+                "target": target_of_run(man, src),
                 "name": short_name(src) if is_remote(src) else src.replace("\\", "/").rstrip("/").split("/")[-1],
                 "runs": [],
             },
@@ -274,6 +274,13 @@ def list_projects(runs_dir: Path = DEFAULT_RUNS) -> list[dict]:
             }
         )
     return sorted(projects.values(), key=lambda p: p["runs"][0]["generated_at"], reverse=True)
+
+
+def target_of_run(manifest: dict, source: str) -> str:
+    """What Re-assess sends for a project. A local folder: its full path (the source); a run sent by sdlc.pyz from
+    `scan .` may say "." and the app would assess its own folder instead."""
+    t = manifest.get("target") or source
+    return t if is_remote(source) else source
 
 
 def run_branch(report: dict) -> str | None:
