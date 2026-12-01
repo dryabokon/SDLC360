@@ -314,8 +314,8 @@ body.guide{display:block;height:auto}
 .gsec .cktab tbody tr{cursor:default}.gsec .cktab tbody tr:hover td{background:none}
 .gsec .cktab td:nth-child(2) code{word-break:break-all}
 /* Guide, Architecture: who talks to whom (a collaboration diagram) and the dialogs of each step; hover links the two */
-.a2{--a2-you:var(--text);--a2-cc:#c96442;--a2-cc-soft:#f6e7e0;--a2-read:#8a8a8a;--a2-meta:var(--series-1);--a2-hl:#fff7e8}
-:root[data-theme=dark] .a2{--a2-cc:#e08a6b;--a2-cc-soft:#2a1c16;--a2-hl:#221d14}
+.a2{--a2-you:var(--text);--a2-cc:#c96442;--a2-cc-soft:#f6e7e0;--a2-read:#8a8a8a;--a2-meta:var(--series-1);--a2-hl:#fff7e8;--a2-link:#8a8a86}
+:root[data-theme=dark] .a2{--a2-cc:#e08a6b;--a2-cc-soft:#2a1c16;--a2-hl:#221d14;--a2-link:#77776f}
 .a2-yours{display:flex;flex-wrap:wrap;gap:8px}
 .a2-yours span{display:inline-flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:4px 12px 4px 5px;font-weight:600}
 .a2-yours i{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--a2-you);color:var(--bg);font-size:11px}
@@ -358,6 +358,11 @@ body.guide{display:block;height:auto}
 .a2-step .av.u{background:var(--fill);border:1px solid var(--line)}.a2-step .av.c{background:var(--a2-cc-soft)}.a2-step .av svg{width:15px;height:15px}
 .a2-step .bub{border-radius:4px 10px 10px 10px;padding:7px 10px;min-width:0}
 .a2-step .bub.u{background:var(--fill);font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+.a2-svg .lk.ink{stroke:var(--a2-link)}.a2-svg .ml .lt.sm{font-size:11px;font-weight:400;fill:var(--muted)}
+.a2-svg .up{font-size:12.5px;font-weight:700;fill:var(--a2-meta)}.a2-svg .never{font-size:12.5px;font-weight:700;fill:var(--text)}
+.a2-yours span.u1 i{background:var(--a2-meta)}.a2-yours span.u3 i{background:var(--a2-cc)}
+.a2-step.u1 .n{background:var(--a2-meta);color:#fff;border-color:var(--a2-meta)}.a2-step.u2 .n{background:var(--a2-you);color:var(--bg);border-color:var(--a2-you)}
+.a2-step.u3 .n{background:var(--a2-cc);color:#fff;border-color:var(--a2-cc)}
 .a2-step .bub.c{background:var(--a2-cc-soft)}
 .a2-step .tool{display:block;font:11px ui-monospace,Consolas,monospace;color:var(--muted);margin-bottom:3px}
 .a2-step .alt{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 0 32px}

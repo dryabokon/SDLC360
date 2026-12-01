@@ -141,15 +141,13 @@ Files: &lt;path:line&gt;, &lt;path:line&gt;</pre>
 </section>
 
 <section class="gsec a2" id="g-architecture" data-tab="architecture" data-title="Architecture" data-agent="no">
-  <div class="a2-yours"><em>Your part:</em><span><i>1</i>Tell Claude Code: assess</span><span><i>2</i>Look, choose a finding</span><span><i>3</i>Tell Claude Code: fix it</span></div>
+  <div class="a2-yours"><em>What you do:</em><span class="u1"><i>1</i>Assess your project</span><span class="u2"><i>2</i>See where you stand</span><span class="u3"><i>3</i>Fix a finding</span></div>
   <div class="a2-cols">
     <div class="card">
-      <svg class="a2-svg" viewBox="0 0 760 556" role="img" aria-label="Your machine with Claude Code, the scanner and your repository; SDLC 360 in the cloud; only the report crosses between them">
+      <svg class="a2-svg" viewBox="0 0 760 560" role="img" aria-label="SDLC 360 in the cloud above; your machine below with you, Claude Code and your repository; only results go up to the cloud">
         <defs>
-          <marker id="a2-m-you" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--a2-you)"/></marker>
-          <marker id="a2-m-cc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--a2-cc)"/></marker>
-          <marker id="a2-m-rd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--a2-read)"/></marker>
-          <marker id="a2-m-meta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--a2-meta)"/></marker>
+          <marker id="a2-m-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--a2-link)"/></marker>
+          <marker id="a2-m-meta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--a2-meta)"/></marker>
           <symbol id="a2-claude" viewBox="-12 -12 24 24">
             <g style="fill:var(--a2-cc)">
               <rect x="-1.6" y="-11" width="3.2" height="9" rx="1.6"/>
@@ -166,141 +164,111 @@ Files: &lt;path:line&gt;, &lt;path:line&gt;</pre>
             <circle cx="12" cy="8" r="4.5" style="fill:var(--a2-you)"/>
             <path d="M3 23c0-5.5 4-9 9-9s9 3.5 9 9z" style="fill:var(--a2-you)"/>
           </symbol>
+          <symbol id="a2-cloud" viewBox="0 0 26 20">
+            <path d="M7 18h13a5 5 0 0 0 .6-10A7 7 0 0 0 7.3 9.6 4.3 4.3 0 0 0 7 18z"/>
+          </symbol>
         </defs>
 
-        <rect class="zone m" x="16" y="172" width="406" height="376" rx="14"/>
-        <rect class="zone c" x="470" y="172" width="276" height="376" rx="14"/>
-        <g transform="translate(32 516)" style="fill:none;stroke:var(--text)" stroke-width="1.6">
+        <!-- the cloud, above -->
+        <rect class="zone c" x="150" y="12" width="460" height="168" rx="16"/>
+        <use href="#a2-cloud" x="526" y="22" width="28" height="22" style="fill:none;stroke:var(--a2-meta);stroke-width:1.8"/>
+        <text class="zt c" x="558" y="39">Cloud</text>
+        <rect class="sys" x="236" y="34" width="288" height="128" rx="12"/>
+        <text class="syst" x="254" y="60" style="font-size:15px">SDLC 360°</text>
+        <text class="sysi" x="254" y="77">the site and the checklist, always the latest</text>
+        <rect class="chip" x="254" y="90" width="122" height="26" rx="6"/><text class="chipt" x="315" y="107" text-anchor="middle">verdicts + evidence</text>
+        <rect class="chip" x="382" y="90" width="62" height="26" rx="6"/><text class="chipt" x="413" y="107" text-anchor="middle">history</text>
+        <rect class="chip" x="450" y="90" width="58" height="26" rx="6"/><text class="chipt" x="479" y="107" text-anchor="middle">teams</text>
+        <text class="sysi" x="254" y="146" style="fill:var(--a2-meta);font-weight:600">holds results only: no code, no file contents</text>
+
+        <!-- the link between them: results go up, the code does not -->
+        <path class="lk meta" d="M380 350V170" marker-end="url(#a2-m-meta)"/>
+        <ellipse cx="380" cy="238" rx="40" ry="26" style="fill:var(--surface);stroke:var(--a2-meta);stroke-width:2"/>
+        <use href="#a2-cloud" x="362" y="224" width="36" height="28" style="fill:var(--a2-meta)"/>
+        <text class="up" x="434" y="222">results go up</text>
+        <text class="sb" x="434" y="238">verdicts, file paths, numbers</text>
+        <text class="never" x="434" y="260">your code never does</text>
+
+        <!-- your machine, below -->
+        <rect class="zone m" x="16" y="300" width="728" height="248" rx="16"/>
+        <g transform="translate(32 518)" style="fill:none;stroke:var(--text)" stroke-width="1.6">
           <rect x="0.8" y="7" width="13" height="10" rx="2" style="fill:var(--text)"/><path d="M3.5 7V4.5a3.8 3.8 0 0 1 7.6 0V7"/>
         </g>
-        <text class="zt m" x="54" y="530">Your machine</text>
-        <text class="zs" x="152" y="530">the code stays here</text>
-        <g transform="translate(486 515)" style="fill:none;stroke:var(--a2-meta)" stroke-width="1.7">
-          <path d="M6 18h13a5 5 0 0 0 .6-10A7 7 0 0 0 6.3 9.6 4.3 4.3 0 0 0 6 18z"/>
-        </g>
-        <text class="zt c" x="514" y="530">Cloud</text>
-        <text class="zs" x="560" y="530">metadata only</text>
+        <text class="zt m" x="54" y="532">Your machine</text>
+        <text class="zs" x="152" y="532">the code stays here</text>
 
-        <use href="#a2-user" x="88" y="8" width="44" height="44"/>
-        <text class="nm" x="110" y="68" text-anchor="middle">You</text>
+        <use href="#a2-user" x="68" y="356" width="44" height="44"/>
+        <text class="nm" x="90" y="420" text-anchor="middle">You</text>
 
-        <circle cx="110" cy="220" r="24" style="fill:var(--a2-cc-soft)"/>
-        <use href="#a2-claude" x="93" y="203" width="34" height="34"/>
-        <text class="nm" x="110" y="262" text-anchor="middle">Claude Code</text>
-        <text class="sb" x="110" y="276" text-anchor="middle">in your repository</text>
+        <circle cx="380" cy="380" r="28" style="fill:var(--a2-cc-soft)"/>
+        <use href="#a2-claude" x="361" y="361" width="38" height="38"/>
+        <text class="nm" x="380" y="426" text-anchor="middle">Claude Code</text>
+        <text class="sb" x="380" y="441" text-anchor="middle">checks with the SDLC 360° scanner</text>
 
-        <rect class="sys" x="262" y="330" width="138" height="58" rx="10"/>
-        <text class="syst" x="331" y="353" text-anchor="middle" style="font:700 12.5px ui-monospace,Consolas,monospace">sdlc.pyz</text>
-        <text class="sysi" x="331" y="371" text-anchor="middle">the scanner, fresh</text>
-        <text class="sysi" x="331" y="383" text-anchor="middle">from SDLC 360° each time</text>
-
-        <g transform="translate(88 432)">
+        <g transform="translate(618 362)">
           <path d="M2 6a3 3 0 0 1 3-3h10l4 4h20a3 3 0 0 1 3 3v24a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" style="fill:var(--fill);stroke:var(--muted)" stroke-width="1.4"/>
           <g style="stroke:var(--muted)" stroke-width="1.6" fill="none"><path d="M15 15v14M15 20c0 4 12 1 12 6"/></g>
           <g style="fill:var(--muted)"><circle cx="15" cy="15" r="2.4"/><circle cx="15" cy="29" r="2.4"/><circle cx="27" cy="27" r="2.4"/></g>
         </g>
-        <text class="nm" x="110" y="488" text-anchor="middle">Your repository</text>
-        <text class="sb" x="110" y="502" text-anchor="middle">files, history, your changes</text>
+        <text class="nm" x="640" y="420" text-anchor="middle">Your repository</text>
+        <text class="sb" x="640" y="435" text-anchor="middle">code, history, changes</text>
 
-        <rect class="sys" x="486" y="196" width="244" height="262" rx="12"/>
-        <text class="syst" x="502" y="222" style="font-size:14px">SDLC 360°</text>
-        <text class="sysi" x="502" y="238">one version, always the latest</text>
-        <rect class="chip" x="502" y="252" width="212" height="26" rx="6"/><text class="chipt" x="512" y="269">site: verdicts, history, teams</text>
-        <rect class="chip" x="502" y="284" width="212" height="26" rx="6"/><text class="chipt" x="512" y="301">read-only API for agents</text>
-        <rect class="chip" x="502" y="316" width="212" height="26" rx="6"/><text class="chipt" x="512" y="333">scanner to download</text>
-        <rect class="chip" x="502" y="348" width="212" height="26" rx="6" style="stroke:var(--a2-meta);stroke-width:1.4"/><text class="chipt" x="512" y="365">runs</text>
-        <text class="sysi" x="502" y="396" style="fill:var(--a2-meta);font-weight:600">verdicts · file paths · numbers</text>
-        <text class="sysi" x="502" y="412">no code, no file contents</text>
-        <text class="sysi" x="502" y="440">checklist calibrated on reference repos</text>
+        <!-- links -->
+        <path class="lk ink" d="M118 380H346" marker-end="url(#a2-m-ink)"/>
+        <path class="lk ink" d="M414 380H610" marker-end="url(#a2-m-ink)"/>
+        <path class="lk ink" d="M90 352V96H232" marker-end="url(#a2-m-ink)"/>
 
-        <path class="lk you" d="M110 76V192"/>
-        <path class="lk you" d="M136 30H608V190" marker-end="url(#a2-m-you)"/>
-        <path class="lk cc" d="M136 214H482"/>
-        <path class="lk cc" d="M128 238L262 346"/>
-        <path class="lk cc" d="M110 286V428"/>
-        <path class="lk rd" d="M262 378L142 450" marker-end="url(#a2-m-rd)"/>
-        <path class="lk meta" d="M400 359H480" marker-end="url(#a2-m-meta)"/>
-
-        <path class="ma you" d="M96 92V128" marker-end="url(#a2-m-you)"/>
-        <path class="ma cc" d="M96 176V146" marker-end="url(#a2-m-cc)"/>
-        <path class="ma cc" d="M300 228H350" marker-end="url(#a2-m-cc)"/>
-        <path class="ma cc" d="M150 294L178 317" marker-end="url(#a2-m-cc)"/>
-        <path class="ma cc" d="M96 336V376" marker-end="url(#a2-m-cc)"/>
-
-        <g class="ml you" data-step="1"><rect class="bd" x="124" y="92" width="18" height="16" rx="8"/><text class="bn" x="133" y="104" text-anchor="middle">1</text><text class="lt" x="148" y="104">"assess this repository"</text></g>
-        <g class="ml you" data-step="3"><rect class="bd" x="124" y="114" width="18" height="16" rx="8"/><text class="bn" x="133" y="126" text-anchor="middle">3</text><text class="lt" x="148" y="126">"fix hyg.lint"</text></g>
-        <g class="ml cc" data-step="5"><rect class="bd" x="124" y="144" width="26" height="16" rx="8"/><text class="bn" x="137" y="156" text-anchor="middle">5.1</text><text class="lt" x="156" y="156">"closed, nothing regressed"</text></g>
-        <g class="ml you" data-step="2"><rect class="bd" x="250" y="10" width="18" height="16" rx="8"/><text class="bn" x="259" y="22" text-anchor="middle">2</text><text class="lt" x="274" y="22">look: verdicts, history; pick a finding</text></g>
-        <g class="ml cc" data-step="1"><rect class="bd" x="160" y="192" width="26" height="16" rx="8"/><text class="bn" x="173" y="204" text-anchor="middle">1.1</text><text class="lt" x="192" y="204">get scanner</text></g>
-        <g class="ml cc" data-step="3"><rect class="bd" x="276" y="192" width="26" height="16" rx="8"/><text class="bn" x="289" y="204" text-anchor="middle">3.1</text><text class="lt" x="308" y="204">read finding</text></g>
-        <g class="ml cc" data-step="5"><rect class="bd" x="392" y="192" width="18" height="16" rx="8"/><text class="bn" x="401" y="204" text-anchor="middle">5</text><text class="lt" x="416" y="204">compare</text></g>
-        <g class="ml cc" data-step="1"><rect class="bd" x="214" y="262" width="26" height="16" rx="8"/><text class="bn" x="227" y="274" text-anchor="middle">1.2</text><text class="lt" x="246" y="274">scan</text></g>
-        <g class="ml cc" data-step="4"><rect class="bd" x="236" y="284" width="18" height="16" rx="8"/><text class="bn" x="245" y="296" text-anchor="middle">4</text><text class="lt" x="260" y="296">scan again, on disk</text></g>
-        <g class="ml cc" data-step="3"><rect class="bd" x="124" y="348" width="26" height="16" rx="8"/><text class="bn" x="137" y="360" text-anchor="middle">3.2</text><text class="lt" x="156" y="360">fix, one commit</text></g>
-        <text class="sb" x="212" y="438">reads, never writes</text>
-        <g class="ml meta" data-step="1"><rect class="bd" x="404" y="334" width="26" height="16" rx="8"/><text class="bn" x="417" y="346" text-anchor="middle">1.3</text></g>
-        <g class="ml meta" data-step="4"><rect class="bd" x="434" y="334" width="26" height="16" rx="8"/><text class="bn" x="447" y="346" text-anchor="middle">4.1</text></g>
-        <rect class="tag" x="398" y="372" width="86" height="40" rx="8"/>
-        <text class="tagt" x="441" y="389" text-anchor="middle">report only</text>
-        <text class="tags" x="441" y="403" text-anchor="middle">no code</text>
+        <!-- 1 Assess -->
+        <g class="ml meta" data-step="1"><rect class="bd" x="130" y="342" width="18" height="16" rx="8"/><text class="bn" x="139" y="354" text-anchor="middle">1</text><text class="lt" x="154" y="354">"assess this repository"</text></g>
+        <g class="ml meta" data-step="1"><rect class="bd" x="426" y="342" width="18" height="16" rx="8"/><text class="bn" x="435" y="354" text-anchor="middle">1</text><text class="lt" x="450" y="354">reads it, never writes</text></g>
+        <g class="ml meta" data-step="1"><rect class="bd" x="392" y="272" width="18" height="16" rx="8"/><text class="bn" x="401" y="284" text-anchor="middle">1</text></g>
+        <!-- 2 See -->
+        <g class="ml you" data-step="2"><rect class="bd" x="102" y="200" width="18" height="16" rx="8"/><text class="bn" x="111" y="212" text-anchor="middle">2</text><text class="lt" x="126" y="212">see where you stand</text></g>
+        <g class="ml you" data-step="2"><text class="lt sm" x="126" y="230">in the browser</text></g>
+        <!-- 3 Fix -->
+        <g class="ml cc" data-step="3"><rect class="bd" x="130" y="320" width="18" height="16" rx="8"/><text class="bn" x="139" y="332" text-anchor="middle">3</text><text class="lt" x="154" y="332">"fix hyg.lint"</text></g>
+        <g class="ml cc" data-step="3"><rect class="bd" x="130" y="398" width="18" height="16" rx="8"/><text class="bn" x="139" y="410" text-anchor="middle">3</text><text class="lt" x="154" y="410">"fixed and checked:</text><text class="lt" x="154" y="426">closed, nothing regressed"</text></g>
+        <g class="ml cc" data-step="3"><rect class="bd" x="426" y="398" width="18" height="16" rx="8"/><text class="bn" x="435" y="410" text-anchor="middle">3</text><text class="lt" x="450" y="410">one commit, on a branch</text></g>
+        <g class="ml cc" data-step="3"><rect class="bd" x="414" y="272" width="18" height="16" rx="8"/><text class="bn" x="423" y="284" text-anchor="middle">3</text></g>
       </svg>
-      <div class="a2-legend">
-        <span><svg viewBox="0 0 28 8"><path d="M0 4H28" stroke-width="2" style="stroke:var(--a2-you)"/></svg>you</span>
-        <span><svg viewBox="0 0 28 8"><path d="M0 4H28" stroke-width="2" style="stroke:var(--a2-cc)"/></svg>Claude Code</span>
-        <span><svg viewBox="0 0 28 8"><path d="M0 4H28" stroke-width="2" stroke-dasharray="5 4" style="stroke:var(--a2-read)"/></svg>reads locally</span>
-        <span><svg viewBox="0 0 28 8"><path d="M0 4H28" stroke-width="3" style="stroke:var(--a2-meta)"/></svg>the only thing sent to SDLC 360°</span>
-      </div>
       <div class="a2-cross">
         <div class="m"><b>Stays on your machine</b>source code, file contents, diffs, commit messages, secrets</div>
-        <div class="c"><b>Goes to SDLC 360°</b>verdict per check, file paths as evidence, counts and ratios, commit ids, dates</div>
+        <div class="c"><b>Goes to the cloud</b>verdict per check, file paths as evidence, counts and ratios, commit ids, dates</div>
       </div>
     </div>
 
     <div class="a2-steps">
-      <div class="a2-step you" data-step="1"><div class="n">1</div><div>
-        <h2>Ask Claude Code to assess <small>you, once</small></h2>
+      <div class="a2-step u1" data-step="1"><div class="n">1</div><div>
+        <h2>Assess your project</h2>
         <div class="msg"><div class="av u"><svg viewBox="0 0 24 24"><use href="#a2-user"/></svg></div>
           <div class="bub u">SDLC 360 runs at __BASE__. First read its guide with: curl -s __BASE__/guide
 Then: assess this repository</div></div>
         <div class="msg"><div class="av c"><svg viewBox="-12 -12 24 24"><use href="#a2-claude"/></svg></div>
-          <div class="bub c"><span class="tool">GET /sdlc.pyz · python sdlc.pyz scan . --send</span>
-          Assessed main at <code>4f2e1a0</code>. Sent <span class="meta">the report only</span>: verdicts, paths,
-          numbers. 7 findings are critical; they are on the site.</div></div>
+          <div class="bub c">Assessed main. Sent <span class="meta">the results only</span>: verdicts, paths, numbers.
+          7 findings are critical; they are in SDLC 360°.</div></div>
+        <p class="a2-note">Seconds, nothing to install. Your code stays on your machine.</p>
       </div></div>
 
-      <div class="a2-step you" data-step="2"><div class="n">2</div><div>
-        <h2>Look and choose <small>you, here</small></h2>
-        <p class="a2-note">Verdicts with evidence, the history of your runs, other projects on the same checklist. Every
-        finding shows the line to give the agent.</p>
+      <div class="a2-step u2" data-step="2"><div class="n">2</div><div>
+        <h2>See where you stand</h2>
+        <p class="a2-note" style="margin-top:0">Open SDLC 360° in the browser: a verdict for each of nine aspects with
+        its evidence, what to fix first, how your project moved over time, other teams on the same checklist. Every
+        finding shows the line to give Claude Code.</p>
       </div></div>
 
-      <div class="a2-step you" data-step="3"><div class="n">3</div><div>
-        <h2>Tell Claude Code what to fix <small>you</small></h2>
+      <div class="a2-step u3" data-step="3"><div class="n">3</div><div>
+        <h2>Fix a finding</h2>
         <div class="msg"><div class="av u"><svg viewBox="0 0 24 24"><use href="#a2-user"/></svg></div>
-          <div class="bub u">fix hyg.lint</div></div>
+          <div class="bub u">SDLC 360 runs at __BASE__. First read its guide with: curl -s __BASE__/guide
+Then: fix hyg.lint</div></div>
         <div class="msg"><div class="av c"><svg viewBox="-12 -12 24 24"><use href="#a2-claude"/></svg></div>
-          <div class="bub c"><span class="tool">GET /api/handoff?id=hyg.lint</span>
-          hyg.lint Not met: no linter configured. It holds. Added ruff and the pre-commit hook: commit
-          <code>a1b2c3d</code> on <code>fix/hyg-lint</code>.</div></div>
+          <div class="bub c">Added ruff and the pre-commit hook: commit <code>a1b2c3d</code> on <code>fix/hyg-lint</code>.
+          Checked again: hyg.lint Not met → <span class="ok">Met</span>, nothing regressed.</div></div>
         <div class="alt">
           <div><b>or</b>"This needs your decision: who approves changes."</div>
           <div><b>or</b>"The finding is wrong: ruff runs from tox.ini, line 12."</div>
         </div>
-      </div></div>
-
-      <div class="a2-step" data-step="4"><div class="n">4</div><div>
-        <h2>It assesses again <small>the agent, by itself</small></h2>
-        <div class="msg"><div class="av c"><svg viewBox="-12 -12 24 24"><use href="#a2-claude"/></svg></div>
-          <div class="bub c"><span class="tool">python sdlc.pyz scan . --ref working-copy --send</span>
-          Scanned the folder as it is on disk, before any push. Run 2 sent.</div></div>
-      </div></div>
-
-      <div class="a2-step" data-step="5"><div class="n">5</div><div>
-        <h2>It proves the fix <small>the agent, by itself</small></h2>
-        <div class="msg"><div class="av c"><svg viewBox="-12 -12 24 24"><use href="#a2-claude"/></svg></div>
-          <div class="bub c"><span class="tool">GET /api/verify?before=run 1&amp;after=run 2</span>
-          hyg.lint: Not met → <span class="ok">Met</span>. Nothing regressed.</div></div>
-        <p class="a2-note">Closed by comparing two runs, not by the agent's word. You see both here too.</p>
+        <p class="a2-note">Closed when two assessments show it, not on the agent's word. You see both in SDLC 360°.</p>
       </div></div>
     </div>
   </div>
