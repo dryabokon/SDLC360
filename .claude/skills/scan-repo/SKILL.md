@@ -24,7 +24,7 @@ description: Run an SDLC360 assessment of a GitHub or local repository and summa
 5. Point the user to `runs/<id>/report.html`, or to `./start.sh` for the web app.
 6. In another repository the person tells its agent the line
    "SDLC 360 runs at http://127.0.0.1:8360. First read its guide with: curl -s http://127.0.0.1:8360/guide Then:
-   assess this repository" (or "fix <finding>"). That agent downloads the scanner from the app (`/sdlc.pyz`), assesses
+   assess this repository" (or "fix the most important finding", the first of its findings, or "fix <finding>"). That agent downloads the scanner from the app (`/sdlc.pyz`), assesses
    its own folder there and sends only the run back: `python sdlc.pyz scan . [--ref working-copy] --send <app>`. The
    code never leaves its machine. It finds its run with `/api/findings?repo=<folder>&branch=<its branch>`, and after
    its fix assesses again with `--ref working-copy` and compares (`/api/verify`, or here
