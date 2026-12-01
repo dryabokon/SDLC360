@@ -14,13 +14,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import agent_usage, calibration, handoff, hosting, pack, profiles, upload
+from . import agent_usage, calibration, handoff, hosting, pack, profiles
 from .acceptance import criteria, method_for, reference_cards
 from .dimensions import DIMENSIONS
 from .hosting import is_remote
 from .render import render_app, render_guide
 from .repo import branches, check_target, default_ref, on_disk, remote_branches, resolve_target, run_git
-from .runner import DEFAULT_CACHE, DEFAULT_RUNS, PROJECT_ROOT, RUN_ID_RE, list_projects, run_scan, self_version
+from .runner import DEFAULT_CACHE, DEFAULT_RUNS, PROJECT_ROOT, RUN_ID_RE, list_projects, remove_project, run_scan, self_version
 from .scanner import finalize
 
 log = logging.getLogger("sdlc360")
@@ -246,7 +246,7 @@ def make_handler(runs_dir: Path, cache_dir: Path):
             if path == "/api/remote-branches":  # a repository by URL: its branches on the host (ls-remote, no clone)
                 q = parse_qs(urlparse(self.path).query).get("target", [""])[0]
                 try:
-                    return self._json(remote_branches(q))
+                    return self._json(remote_branches(q, cache_dir=cache_dir))
                 except (ValueError, OSError) as e:
                     return self._json({"error": str(e)}, 400)
             if path == "/api/fs":
@@ -393,11 +393,10 @@ def make_handler(runs_dir: Path, cache_dir: Path):
                     if _busy():
                         return self._json({"error": "Another scan is still running - wait for it to finish."}, 409)
                     return self._json({"job": _start_calibration(runs_dir, cache_dir, bool(body.get("latest")))}, 202)
+                if path == "/api/projects/remove":  # every run of one project; its next assessment starts it again
+                    return self._json({"removed": remove_project(str(body.get("source", "")), runs_dir)})
                 if path == "/api/catalog":
                     return self._json(catalog())
-                if path == "/api/upload":  # a run made on a person's machine with sdlc.pyz: manifest and report only
-                    run = upload.receive(runs_dir, body.get("manifest"), body.get("report"))
-                    return self._json({"run": run.name, "url": f"{self._base()}/"}, 201)
                 if len(parts) == 5 and parts[1:3] == ["api", "runs"] and parts[4] == "agent" and RUN_ID_RE.match(parts[3]):
                     return self._attach_sessions(runs_dir / parts[3], body.get("sessions"))
             except ValueError as e:

@@ -87,8 +87,8 @@ python "${TMPDIR:-/tmp}/sdlc.pyz" scan . --ref working-copy --no-history</pre>
     <div class="card">
       <h3>Rules</h3>
       <ul class="guide-steps">
-        <li>Only read SDLC 360°: GET requests. Never send it a run (no <code>--send</code>), a file or any text of the
-          repository: what it shows is what it assessed from the pushed repository itself.</li>
+        <li>Only read SDLC 360°: GET requests. It takes no run, file or text of the
+          repository from outside: what it shows is what it assessed from the pushed repository itself.</li>
         <li>One finding, the one the person named. Not a batch. "The most important finding" is the first of
           <code>--list</code> (step 2).</li>
         <li>Your word does not close a finding; the comparison of two runs does.</li>
@@ -234,7 +234,7 @@ Files: &lt;path:line&gt;, &lt;path:line&gt;</pre>
         <p class="a2-note" style="margin-top:0">Tell Claude Code in your repository:</p>
         <pre class="prompt-text">SDLC 360 runs at __BASE__. First read its guide with: curl -s __BASE__/guide
 Then: assess this repository</pre>
-        <p class="a2-note">It checks the repository on your machine in seconds and sends up the results only.</p>
+        <p class="a2-note">It checks the repository on your machine in seconds; the results stay there.</p>
       </div></div>
 
       <div class="a2-step" data-step="2"><div class="n">2</div><div>

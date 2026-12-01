@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 import fnmatch
+import logging
 import os
 import posixpath
 import re
+import shutil
 import subprocess
+import threading
 from datetime import UTC, datetime
 from functools import cached_property
 from pathlib import Path, PurePosixPath
 
 from . import hosting
+
+log = logging.getLogger(__name__)
 
 SKIP_DIRS = {
     ".git",
@@ -257,33 +262,74 @@ def fetched_at(root: Path, ref: str | None = None) -> datetime | None:
     return datetime.fromtimestamp(max(times), UTC) if times else None
 
 
-def remote_branches(target: str, limit: int = 200) -> dict:
-    """The branches of a repository given by URL (GitHub or SDLC360_GIT_HOSTS), as the server has them now: one
-    `git ls-remote`, nothing cloned. Names are origin/<branch>, what a scan of our clone checks out; the remote's
-    default branch first. ValueError when the target is not such a repository or the host refuses."""
+BRANCH_LOCK = threading.Lock()  # one refresh of the branch lists at a time: two at once would fight over one folder
+
+
+def _remote(target: str) -> tuple[str, dict[str, str], str]:
+    """(clone URL, git env, cache key) of a repository given by URL; ValueError when the target is not one."""
     hosted = hosted_match(target.strip().strip('"'))
     if hosted:
-        url, env = clone_url(*hosted), hosting.git_auth_env(hosted[0])
-    else:
-        m = GITHUB_RE.match(target.strip())
-        if not m or re.match(r"^[A-Za-z]:", target) or check_target(target)["kind"] != "github":
-            raise ValueError("not a repository URL")
-        url, env = f"https://github.com/{m.group(1)}/{m.group(2)}.git", {"GIT_TERMINAL_PROMPT": "0"}
+        return clone_url(*hosted), hosting.git_auth_env(hosted[0]), f"{hosted[0]}__{hosted[1].replace('/', '__')}"
+    m = GITHUB_RE.match(target.strip())
+    if not m or re.match(r"^[A-Za-z]:", target) or check_target(target)["kind"] != "github":
+        raise ValueError("not a repository URL")
+    return f"https://github.com/{m.group(1)}/{m.group(2)}.git", {"GIT_TERMINAL_PROMPT": "0"}, f"{m.group(1)}__{m.group(2)}"
+
+
+def _git_timed(args: list[str], cwd: Path | None, env: dict[str, str], timeout: float = 120) -> str:
     try:
         res = subprocess.run(
-            ["git", "ls-remote", "--symref", url, "HEAD", "refs/heads/*"],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, **env}, timeout=60,
+            ["git", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+            env={**os.environ, **env}, timeout=timeout,
         )  # fmt: skip
     except subprocess.TimeoutExpired:
         raise ValueError("the host did not answer in time") from None
     if res.returncode != 0:
         raise ValueError("the repository's branches could not be read")
+    return res.stdout
+
+
+def _dated_branches(url: str, env: dict[str, str], dest: Path, limit: int) -> dict:
+    """Every branch with the date of its last commit, newest first, from a bare copy that holds commits only
+    (`--filter=tree:0`: no files, small even for a large repository), brought up to date on each call."""
+    with BRANCH_LOCK:
+        if (dest / "HEAD").is_file():
+            _git_timed(["fetch", "--quiet", "--prune", "--filter=tree:0", "origin", "+refs/heads/*:refs/heads/*"], dest, env)
+        else:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.rmtree(dest, ignore_errors=True)
+            _git_timed(["clone", "--quiet", "--bare", "--filter=tree:0", url, dest.name], dest.parent, env)
+        fmt = "--format=%(refname:short)%1f%(committerdate:iso-strict)"
+        out = _git_timed(["for-each-ref", "--sort=-committerdate", fmt, "refs/heads"], dest, env)
+        head = run_git(dest, "symbolic-ref", "--quiet", "--short", "HEAD", check=False).strip()
+        main, _ = default_ref(dest)  # the branch a scan without a ref takes: develop, else the newest of main/master
+    rows = [line.split("") for line in out.splitlines() if "" in line]
+    return {
+        "default": f"origin/{head}" if head else None,
+        "main": f"origin/{main}" if main else None,
+        "why": "the remote's default branch",
+        "branches": [{"name": f"origin/{n}", "date": d} for n, d in rows][:limit],
+    }
+
+
+def remote_branches(target: str, limit: int = 200, cache_dir: Path | None = None) -> dict:
+    """The branches of a repository given by URL (GitHub or SDLC360_GIT_HOSTS), as the server has them now. Names are
+    origin/<branch>, what a scan of our clone checks out. With `cache_dir`: each with the date of its last commit,
+    newest first (_dated_branches); without one, or when that fails, names only from one `git ls-remote`, the
+    remote's default branch first. ValueError when the target is not such a repository or the host refuses."""
+    url, env, key = _remote(target)
+    if cache_dir is not None:
+        try:
+            return _dated_branches(url, env, cache_dir / "branches" / f"{key}.git", limit)
+        except (ValueError, OSError, RuntimeError):
+            log.warning("branch dates of %s could not be read; names only", key)
+    out = _git_timed(["ls-remote", "--symref", url, "HEAD", "refs/heads/*"], None, env, timeout=60)
     default, names = None, []
-    for line in res.stdout.splitlines():
-        if line.startswith("ref: refs/heads/") and line.endswith("\tHEAD"):
-            default = "origin/" + line[len("ref: refs/heads/") : -len("\tHEAD")]
-        elif "\trefs/heads/" in line:
-            names.append("origin/" + line.split("\trefs/heads/", 1)[1])
+    for line in out.splitlines():
+        if line.startswith("ref: refs/heads/") and line.endswith("	HEAD"):
+            default = "origin/" + line[len("ref: refs/heads/") : -len("	HEAD")]
+        elif "	refs/heads/" in line:
+            names.append("origin/" + line.split("	refs/heads/", 1)[1])
     names.sort(key=lambda n: (n != default, n.lower()))
     return {"default": default, "why": "the remote's default branch", "branches": [{"name": n} for n in names[:limit]]}
 

@@ -28,7 +28,7 @@ description: Run an SDLC360 assessment of a GitHub or local repository and summa
    behind the hosted app's Google sign-in it goes through the person's browser) and assesses its own folder for
    itself: `python sdlc.pyz scan . --ref working-copy`, `handoff <run> --list | --check <id> | --verify <later run>`.
    It sends nothing back. The app shows only what is pushed, assessed by the app itself from the repository: after
-   the push the person presses Re-assess on that branch. Never `--send` a local run to the hosted app: a draft of
+   the push the person presses Re-assess on that branch. A local run cannot be sent to the app: a draft of
    one machine is not what the team should see (decided 2026-12-01).
 
 If the scan fails, read `runs/<id>/scan.log` and `manifest.json` (`status: failed`, `error`).

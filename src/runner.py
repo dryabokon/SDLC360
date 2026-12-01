@@ -253,6 +253,8 @@ def list_projects(runs_dir: Path = DEFAULT_RUNS) -> list[dict]:
             continue
         man_path = rep_path.with_name("manifest.json")
         man = json.loads(man_path.read_text(encoding="utf-8")) if man_path.exists() else {}
+        if man.get("uploaded_at"):  # sent from someone's machine by an older sdlc.pyz: the app shows only its own runs
+            continue
         src = rep["repo"]["source"]
         p = projects.setdefault(
             src,
@@ -276,6 +278,26 @@ def list_projects(runs_dir: Path = DEFAULT_RUNS) -> list[dict]:
             }
         )
     return sorted(projects.values(), key=lambda p: p["runs"][0]["generated_at"], reverse=True)
+
+
+def remove_project(source: str, runs_dir: Path = DEFAULT_RUNS) -> list[str]:
+    """Delete every run of the project assessed from `source` (as list_projects groups them, sent runs included);
+    calibration runs stay. Returns the run ids removed; ValueError when the project has none."""
+    hidden, gone = calibration_run_ids(runs_dir), []
+    for rep_path in sorted(Path(runs_dir).glob("*/report.json")):
+        run = rep_path.parent
+        if run.name in hidden or not RUN_ID_RE.match(run.name):
+            continue
+        try:
+            src = json.loads(rep_path.read_text(encoding="utf-8"))["repo"]["source"]
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if src == source:
+            shutil.rmtree(run)
+            gone.append(run.name)
+    if not gone:
+        raise ValueError("no such project")
+    return gone
 
 
 def target_of_run(manifest: dict, source: str) -> str:

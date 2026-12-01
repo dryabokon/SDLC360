@@ -1,5 +1,5 @@
 """The scanner as one file, `sdlc.pyz`, served by the app: a person's coding agent downloads it and assesses the repository
-on its own machine, so the code never leaves it; only the run goes back (`sdlc.pyz scan . --send <app>`).
+on its own machine for that agent's own loop (`sdlc.pyz scan . --ref working-copy`, `handoff`); nothing is sent back.
 
 A zip of `sdlc.py`, `src/` and `assessment/` that Python runs as it is. The code reads its own files from disk
 (`assessment/...`), so the first start unpacks the zip into a folder named by its hash, and every later start of the

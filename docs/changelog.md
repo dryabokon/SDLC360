@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **A project can be deleted** from the project list (Delete, then Delete? to confirm): every run of it goes.
+- **Branches show how fresh they are**: Re-assess and the add box list the branches of a repository by URL newest
+  first, each with the age and date of its last commit (a commits-only bare copy in the cache, refreshed on each
+  look; names only from `ls-remote` if that fails). The main-branch choice names the branch it takes.
+- **No local run reaches the app**: `scan --send`, `/api/upload` and `src/upload.py` are gone; runs sent earlier
+  (the DTC folder run next to github.com/dryabokon/DTC) are no longer listed.
+
 - **develop is the main branch whenever it exists**, for a local folder and for a repository by URL alike. A repository
   by URL used to be assessed at its host's default branch: the cloud scored control-center-backend at a stale main
   (12.8) while the folder on disk was scored at develop (69.7).

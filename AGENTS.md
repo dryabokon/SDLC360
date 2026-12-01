@@ -24,8 +24,10 @@ Read `README.md` first, then `docs/architecture.md`.
   (`working-copy`), its list picks main or another branch. `/api/findings?repo=&branch=` gives an agent its branch's run
 - the scanner in one file: the app serves `/sdlc.pyz` (`src/pack.py`, built from this checkout); on a person's machine
   `python sdlc.pyz scan . --ref working-copy` and `handoff` assess there, for that person's agent only. The hosted app
-  shows only what is pushed, assessed by itself from the repository (Re-assess); a local run is never sent to it
-  (`--send` and `/api/upload`, `src/upload.py`, are left for a local app)
+  shows only what is pushed, assessed by itself from the repository (Re-assess); there is no way to send it a local run
+  (no `--send`, no `/api/upload`; runs sent earlier carry `uploaded_at` and are not listed)
+- the project list: Delete removes every run of a project (`POST /api/projects/remove`); the branches of a repository by
+  URL come with the date of their last commit, newest first, from a commits-only bare copy (`cache/branches/`)
 - hand a finding to an agent in the assessed repository: `python sdlc.py handoff <run-id> [--list | --check <id> | --verify <later-run>]` (`src/handoff.py`); what an agent in another repository can ask the app: `src/guide.html` at `/guide`
 - calibrate: `python sdlc.py calibrate [--latest]` (the app's refresh button is `--latest`: moves the pins; writes `runs/calibrations/<id>.json`)
 - tests: `.venv/Scripts/python -m pytest --cov` (Linux/macOS: `.venv/bin/...`)

@@ -53,13 +53,13 @@ button,input{font:inherit;color:inherit}.muted{color:var(--muted)}.spacer{flex:1
 .panel.on{display:block}
 .panel h3{padding:6px 8px 4px}
 #proj-list{max-height:min(330px,40vh);overflow:auto}
-.proj{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 8px;border-radius:6px;cursor:pointer}
+.proj{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 8px;border-radius:6px;cursor:pointer}
 .proj:hover,.proj.on{background:var(--fill)}
 .proj .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .proj .d{color:var(--muted);font-size:11.5px}
 .proj .s{font-weight:650}
 .ghost{border:1px solid var(--line);background:var(--surface);border-radius:6px;height:24px;padding:0 8px;font-size:11.5px;color:var(--muted);cursor:pointer;visibility:hidden}
-.proj:hover .ghost,.ghost:focus-visible{visibility:visible}.ghost:hover{color:var(--text);border-color:var(--faint)}
+.proj:hover .ghost,.ghost:focus-visible{visibility:visible}.ghost:hover{color:var(--text);border-color:var(--faint)}.ghost.sure{visibility:visible;color:var(--text);border-color:var(--faint)}
 .add{border-top:1px solid var(--line);margin-top:6px;padding:4px 8px 8px}
 .add h3{padding:6px 0 0}
 .add form{display:flex;gap:6px;margin-top:6px}
@@ -1307,10 +1307,21 @@ function renderProjects() {
   $("#proj-list").innerHTML = PROJECTS.length ? PROJECTS.map((p, i) => { const r = p.runs[0];
     return `<div class="proj ${current && current.source === p.source ? "on" : ""}" data-i="${i}" title="Open ${esc(p.source)}">
       <div style="min-width:0"><div class="n">${esc(isLocal(p.source) || p.source.startsWith("github.com/") ? p.name : p.name.split("/").pop())}</div><div class="d">${esc(isLocal(p.source) || p.source.startsWith("github.com/") ? srcKind(p.source) : p.source.split("/").slice(0, -1).join("/"))} · ${r.branch ? esc(r.branch) + (r.on_disk ? " on disk" : "") + " · " : ""}assessed ${fdate(r.generated_at)}</div></div>
-      <span class="s">${fmt(r.score)}</span></div>`; }).join("")
+      <span class="s">${fmt(r.score)}</span><button class="ghost" data-del="${i}" title="Delete every assessment of this project">Delete</button></div>`; }).join("")
     : `<div class="muted" style="padding:4px 8px 8px">Nothing assessed yet — add a project below.</div>`;
   $("#proj-list").querySelectorAll(".proj").forEach((row) => row.onclick = (e) => {
+    const del = e.target.closest("[data-del]");
+    if (del) { e.stopPropagation(); return deleteProject(del, PROJECTS[+del.dataset.del]); }
     panel.classList.remove("on"); loadProject(PROJECTS[+row.dataset.i]); });
+}
+function deleteProject(btn, p) {  // first click asks, the second one deletes every run of the project
+  if (!btn.classList.contains("sure")) { btn.classList.add("sure"); btn.textContent = "Delete?"; return; }
+  btn.disabled = true;
+  api("/api/projects/remove", { source: p.source }).then(() => {
+    if (current && current.source === p.source) { current = null; REPORT = null; store("sdlc360-project", ""); }
+    return api("/api/projects").then((ps) => { PROJECTS = ps; if (!current && ps[0]) return loadProject(ps[0]);
+      renderProjects(); if (!current) { setProjectName(); render(); } });
+  }).catch((err) => { btn.disabled = false; btn.textContent = err.message || "Failed"; });
 }
 function loadProject(p) { current = p; CURRENT_RUN = p.runs[0].id; store("sdlc360-project", p.source); if (MODE === "app") fillHere(p);
   return api(`/api/runs/${encodeURIComponent(p.runs[0].id)}`).then((rep) => { REPORT = rep; setProjectName(); renderProjects(); render(); }); }
@@ -1335,15 +1346,24 @@ function loadRefs(t) {  // the branches to choose from; the default one is prese
   refTimer = setTimeout(() => branchesOf(t).then((html) => { if (refFor !== t) return;
     sel.innerHTML = html; sel.hidden = false; }).catch(() => { sel.hidden = true; }), 300);
 }
-function remoteOptions(d) {  // a repository by URL: first its main branch, chosen by the scan (value ""), then every branch
+function ago(iso) {  // how fresh a branch is: the age of its last commit, then the date
+  const days = Math.floor((Date.now() - Date.parse(iso)) / 864e5);
+  const age = days < 1 ? "today" : days < 2 ? "yesterday" : days < 14 ? `${days} days ago` : days < 60 ? `${Math.round(days / 7)} weeks ago`
+    : days < 730 ? `${Math.round(days / 30.4)} months ago` : `${Math.round(days / 365)} years ago`;
+  return `${age} · ${iso.slice(0, 10)}`;
+}
+const withDate = (name, b) => b && b.date ? `${name} · last commit ${ago(b.date)}` : name;
+function remoteOptions(d) {  // a repository by URL: first its main branch, chosen by the scan (value ""), then every branch, newest commit first
   const opt = (v, label) => `<option value="${esc(v)}">${esc(label)}</option>`, short = (n) => n.replace(/^origin\//, "");
-  return opt("", "main branch (develop, else main or master)") + d.branches.slice(0, 200).map((b) => opt(b.name, short(b.name))).join("");
+  const main = d.main && d.branches.find((b) => b.name === d.main);
+  return opt("", main ? withDate(`main branch: ${short(main.name)}`, main) : "main branch (develop, else main or master)")
+    + d.branches.slice(0, 200).map((b) => opt(b.name, withDate(short(b.name), b))).join("");
 }
 function refOptions(d) {  // a local folder: what is on disk first (the default), then the main branch, then the other branches
   const opt = (v, label) => `<option value="${esc(v)}">${esc(label)}</option>`, c = d.current || {};
   const here = `${c.name || (c.sha ? "commit " + c.sha.slice(0, 8) : "the folder")} · on disk${c.uncommitted ? `, ${c.uncommitted} uncommitted` : ""}`;
-  return opt("working-copy", here) + (d.default ? opt(d.default, `${d.default} · main branch`) : "")
-    + d.branches.filter((b) => b.name !== d.default && b.name !== c.name).slice(0, 60).map((b) => opt(b.name, `${b.name} · ${(b.date || "").slice(0, 10)}`)).join("");
+  return opt("working-copy", here) + (d.default ? opt(d.default, withDate(`${d.default} · main branch`, d.branches.find((b) => b.name === d.default))) : "")
+    + d.branches.filter((b) => b.name !== d.default && b.name !== c.name).slice(0, 60).map((b) => opt(b.name, withDate(b.name, b))).join("");
 }
 let hereFor = null;
 function fillHere(p) {  // next to the project name: what Re-assess reads; a local folder offers its branches, on disk first
