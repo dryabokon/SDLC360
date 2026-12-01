@@ -27,6 +27,7 @@ from pathlib import Path
 from . import skill_review
 from .hosting import is_remote
 from .model import band, grade
+from .repo import NO_WINDOW
 
 LOGS_ROOT = Path.home() / ".claude" / "projects"
 IDLE = timedelta(minutes=5)  # a gap longer than this between two entries is not counted as active time
@@ -194,7 +195,7 @@ def parse_session(f: Path) -> dict:
 
 
 def _git(repo: Path, *args: str) -> str:
-    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW)
     return r.stdout if r.returncode == 0 else ""
 
 

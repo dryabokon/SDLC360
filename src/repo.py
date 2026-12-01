@@ -17,6 +17,8 @@ from pathlib import Path, PurePosixPath
 from . import hosting
 
 log = logging.getLogger(__name__)
+# Windows: a server started in the background has no console, and every git it runs would flash a window of its own
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 SKIP_DIRS = {
     ".git",
@@ -136,6 +138,7 @@ def run_git(cwd: Path, *args: str, check: bool = True, env: dict[str, str] | Non
         encoding="utf-8",
         errors="replace",
         env={**os.environ, **env} if env else None,
+        creationflags=NO_WINDOW,
     )
     if check and res.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} failed: {res.stderr.strip()}")
@@ -280,7 +283,7 @@ def _git_timed(args: list[str], cwd: Path | None, env: dict[str, str], timeout: 
     try:
         res = subprocess.run(
             ["git", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-            env={**os.environ, **env}, timeout=timeout,
+            env={**os.environ, **env}, timeout=timeout, creationflags=NO_WINDOW,
         )  # fmt: skip
     except subprocess.TimeoutExpired:
         raise ValueError("the host did not answer in time") from None
