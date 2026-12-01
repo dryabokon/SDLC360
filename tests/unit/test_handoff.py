@@ -163,7 +163,7 @@ def test_endpoint(run, tmp_path):
         head, body = page.split("</head>", 1)
         assert r.status == 200 and "<script" not in body  # a browser and curl read the same text
         assert "<style" not in page and len(page) < 20000  # the agent gets the text, not the app's styles
-        assert f"http://127.0.0.1:{port}/api/findings?repo=" in page and f"curl -s http://127.0.0.1:{port}/guide" in page
+        assert f"http://127.0.0.1:{port}/api/findings?repo=" in page and f"http://127.0.0.1:{port}/#guide/agent in my Chrome" in page
         assert 'data-tab="you"' in body and 'data-tab="agent"' in body and "<svg" not in body  # no diagram for curl
         c.request("GET", "/guide", headers={"Sec-Fetch-Mode": "navigate"})  # a browser: the Guide page of the app
         r = c.getresponse()

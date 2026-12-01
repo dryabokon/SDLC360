@@ -7,15 +7,16 @@
       <h2>Your part: three things</h2>
       <ol class="guide-steps">
         <li><b>Tell Claude Code</b>, in your repository:
-          <pre class="prompt-text">SDLC 360 runs at __BASE__. First read its guide with: curl -s __BASE__/guide
+          <pre class="prompt-text">SDLC 360 is at __BASE__. Open __BASE__/#guide/agent in my Chrome with Claude in Chrome (I am signed in there) and follow it.
 Then: assess this repository</pre>
-          It downloads the scanner from SDLC 360° and assesses the folder on your machine, for itself: nothing is sent
-          back. If this site asks for a Google sign-in, tell it to read the site through your browser.</li>
+          It opens this site in your Chrome, where you are signed in with Google, and downloads the scanner there:
+          <code>sdlc.pyz</code>, one Python file. Then it runs it with Python on your machine: fixed checks of the files
+          and the git history, no AI model, no network. Nothing is sent back.</li>
         <li><b>Look here</b>: the project is in the project list (top left), by its repository URL. What you see here
           is only what was pushed, assessed by SDLC 360°: after a push, press Re-assess and pick the branch. Every
           finding shows the line to give the agent, with its id, under What to do.</li>
         <li><b>Tell Claude Code which one</b>:
-          <pre class="prompt-text">SDLC 360 runs at __BASE__. First read its guide with: curl -s __BASE__/guide
+          <pre class="prompt-text">SDLC 360 is at __BASE__. Open __BASE__/#guide/agent in my Chrome with Claude in Chrome (I am signed in there) and follow it.
 Then: fix the most important finding</pre>
           Or name one: every finding shows this line with its own name, under What to do. It reads the finding, checks it against the code, fixes it in one commit, assesses the folder again and
           compares the two runs. Its answer: what changed and that the finding closed, or "this needs your decision",
@@ -53,18 +54,22 @@ Then: fix the most important finding</pre>
       skills, code review, tests, code quality, CI/CD, security, LLM usage), each check Met, Partially met or Not met
       with evidence. You assess on this machine, for your own work; SDLC 360° shows the team only what is pushed,
       assessed by itself from the repository. Send it nothing. The person chooses the finding.</p>
-      <p>Read this site with <code>curl -s</code>. If it answers with a Google sign-in page, read it, and download
-      the scanner, through the person's browser, where they are signed in.</p>
+      <p>This site sits behind the person's Google sign-in: <code>curl</code> gets a sign-in page. Read it in the
+      person's Chrome with Claude in Chrome, where they are signed in: open its pages and the requests below as URLs
+      there. Only a SDLC 360° on this machine (127.0.0.1) answers <code>curl -s</code> too.</p>
       <ol class="guide-steps">
-        <li><b>Assess</b> with the scanner of SDLC 360°, fresh each time, kept outside the repository:
-          <pre class="prompt-text">curl -s -o "${TMPDIR:-/tmp}/sdlc.pyz" __BASE__/sdlc.pyz
-python "${TMPDIR:-/tmp}/sdlc.pyz" scan . --ref working-copy --no-history</pre>
-          Run it at the top of the repository: the folder as it is on disk, your branch and uncommitted changes
-          included. It writes nothing into the repository; its last line is the run folder. It needs Python 3.12+ and
-          git; <code>__BASE__/sdlc.pyz.sha256</code> gives its hash.</li>
+        <li><b>Get the scanner</b>, fresh each time: open <code>__BASE__/sdlc.pyz</code> in the person's Chrome.
+          Chrome saves it to their Downloads folder (<code>sdlc.pyz</code>, or <code>sdlc (1).pyz</code> when one is
+          there already). Move the newest one out of Downloads to <code>${TMPDIR:-/tmp}/sdlc.pyz</code> and compare its
+          SHA-256 with <code>__BASE__/sdlc.pyz.sha256</code> (open that in Chrome too).</li>
+        <li><b>Assess</b> at the top of the repository:
+          <pre class="prompt-text">python "${TMPDIR:-/tmp}/sdlc.pyz" scan . --ref working-copy --no-history</pre>
+          The folder as it is on disk, your branch and uncommitted changes included. Fixed checks of files and git
+          history: no AI model, no network. It writes nothing into the repository; its last line is the run folder.
+          It needs Python 3.12+ and git.</li>
         <li><b>Its findings</b>: <code>python sdlc.pyz handoff &lt;run folder&gt; --list</code>, in the order to fix
-          them. What the team sees for a pushed branch:
-          <code>curl -s "__BASE__/api/findings?repo=&lt;repository URL&gt;&amp;branch=&lt;branch&gt;"</code>.</li>
+          them. What the team sees for a pushed branch: open
+          <code>__BASE__/api/findings?repo=&lt;repository URL&gt;&amp;branch=&lt;branch&gt;</code> in Chrome.</li>
         <li><b>Read the finding</b>: <code>python sdlc.pyz handoff &lt;run folder&gt; --check &lt;finding&gt;</code>.
           It holds Expected, Found, What to do, how SDLC 360° checks it, what it cannot see, and the steps.</li>
         <li><b>Check it against the code.</b> SDLC 360° reads files, not intent, and can be wrong. If it does not hold,
@@ -77,7 +82,7 @@ python "${TMPDIR:-/tmp}/sdlc.pyz" scan . --ref working-copy --no-history</pre>
           (an empty file, a lint-only config for a formatter). That does not count; do the real thing and say where
           the check would pass without it. If What to do needs what another finding covers (CI for a check run in
           CI), say so and leave it to that finding.</li>
-        <li><b>Assess again and compare</b>: step 1 gives the new run folder, then
+        <li><b>Assess again and compare</b>: step 2 gives the new run folder, then
           <code>python sdlc.pyz handoff &lt;first run folder&gt; --verify &lt;new run folder&gt;</code>. Closed only if
           the finding is closed and nothing regressed.</li>
         <li><b>Hand back</b>: what changed, the commit, and what the comparison says. The person pushes, presses
@@ -90,7 +95,7 @@ python "${TMPDIR:-/tmp}/sdlc.pyz" scan . --ref working-copy --no-history</pre>
         <li>Only read SDLC 360°: GET requests. It takes no run, file or text of the
           repository from outside: what it shows is what it assessed from the pushed repository itself.</li>
         <li>One finding, the one the person named. Not a batch. "The most important finding" is the first of
-          <code>--list</code> (step 2).</li>
+          <code>--list</code> (step 3).</li>
         <li>Your word does not close a finding; the comparison of two runs does.</li>
       </ul>
       <h3 style="margin-top:10px">A wrong finding: report it like this</h3>
@@ -107,6 +112,7 @@ Files: &lt;path:line&gt;, &lt;path:line&gt;</pre>
   </div>
   <div class="card" style="padding:0">
     <h3 style="padding:12px 14px 0">Every request</h3>
+    <p style="padding:0 14px" class="muted">Open each as a URL in the person's Chrome; JSON comes back as the page.</p>
     <table class="cktab">
       <colgroup><col style="width:22%"><col style="width:38%"><col></colgroup>
       <thead><tr><th>Question</th><th>Request</th><th>Answer</th></tr></thead>
@@ -138,7 +144,7 @@ Files: &lt;path:line&gt;, &lt;path:line&gt;</pre>
 <section class="gsec a2" id="g-architecture" data-tab="architecture" data-title="Architecture" data-agent="no">
   <div class="a2-cols">
     <div class="card">
-      <svg class="a2-svg" viewBox="0 0 760 692" role="img" aria-label="SDLC 360 in the cloud above your machine; Claude Code reads it through your Chrome and sends nothing; the cloud assesses what you push">
+      <svg class="a2-svg" viewBox="0 0 760 692" role="img" aria-label="SDLC 360 in the cloud above your machine, no AI model; Claude Code downloads its scanner through your Chrome and runs it here; the cloud assesses what you push">
         <defs>
           <marker id="a2-m-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--a2-link)"/></marker>
           <marker id="a2-m-meta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--a2-meta)"/></marker>
@@ -152,17 +158,18 @@ Files: &lt;path:line&gt;, &lt;path:line&gt;</pre>
         </defs>
 
         <!-- the cloud, above -->
-        <rect class="zone c" x="16" y="12" width="728" height="166" rx="16"/>
-        <rect class="sys" x="330" y="34" width="290" height="128" rx="12"/>
-        <text class="syst" x="348" y="60" style="font-size:15px">SDLC 360°</text>
-        <text class="sysi" x="348" y="77">the site and the checklist, always the latest</text>
-        <rect class="chip" x="348" y="90" width="122" height="26" rx="6"/><text class="chipt" x="409" y="107" text-anchor="middle">verdicts + evidence</text>
-        <rect class="chip" x="476" y="90" width="62" height="26" rx="6"/><text class="chipt" x="507" y="107" text-anchor="middle">history</text>
-        <rect class="chip" x="544" y="90" width="58" height="26" rx="6"/><text class="chipt" x="573" y="107" text-anchor="middle">teams</text>
-        <text class="sysi" x="348" y="146" style="fill:var(--a2-meta);font-weight:600">assesses what is pushed, any branch</text>
+        <rect class="zone c" x="16" y="12" width="728" height="154" rx="16"/>
+        <rect class="sys" x="140" y="30" width="490" height="120" rx="12"/>
+        <text class="syst" x="160" y="57" style="font-size:15px">SDLC 360°</text>
+        <text class="sysi" x="160" y="75">assesses what is pushed, in an isolated copy of the repository</text>
+        <rect class="chip" x="160" y="88" width="122" height="26" rx="6"/><text class="chipt" x="221" y="105" text-anchor="middle">verdicts + evidence</text>
+        <rect class="chip" x="288" y="88" width="112" height="26" rx="6"/><text class="chipt" x="344" y="105" text-anchor="middle">what to fix first</text>
+        <rect class="chip" x="406" y="88" width="88" height="26" rx="6"/><text class="chipt" x="450" y="105" text-anchor="middle">every branch</text>
+        <rect class="chip" x="500" y="88" width="112" height="26" rx="6"/><text class="chipt" x="556" y="105" text-anchor="middle">sdlc.pyz scanner</text>
+        <text class="sysi" x="160" y="134" style="fill:var(--a2-meta);font-weight:600">no AI model: fixed checks of files and git history, the same result every time</text>
 
         <!-- you look at SDLC 360 (step 2) -->
-        <path class="lk ink" d="M52 444V112a16 16 0 0 1 16-16H326" marker-end="url(#a2-m-ink)"/>
+        <path class="lk ink" d="M52 444V112a16 16 0 0 1 16-16H136" marker-end="url(#a2-m-ink)"/>
 
         <!-- your machine, below -->
         <rect class="zone m" x="16" y="290" width="728" height="390" rx="16"/>
@@ -173,21 +180,19 @@ Files: &lt;path:line&gt;, &lt;path:line&gt;</pre>
         <text class="zs" x="152" y="664">local checks stay here</text>
 
         <!-- Claude Code reads SDLC 360 through your Chrome -->
-        <path class="lk meta" d="M530 168V438" marker-end="url(#a2-m-meta)"/>
+        <path class="lk meta" d="M530 150V438" marker-end="url(#a2-m-meta)"/>
         <circle cx="530" cy="234" r="21" style="fill:var(--surface);stroke:var(--a2-meta);stroke-width:1.5"/>
         <g transform="translate(519 225)" style="fill:none;stroke:var(--a2-meta)" stroke-width="1.6">
           <rect x="0" y="0" width="22" height="18" rx="3"/><path d="M0 5.5H22"/>
           <g style="fill:var(--a2-meta);stroke:none"><circle cx="3.5" cy="2.8" r="1"/><circle cx="6.8" cy="2.8" r="1"/><circle cx="10.1" cy="2.8" r="1"/></g>
         </g>
-        <text class="up" x="496" y="226" text-anchor="end">through your Chrome</text>
-        <text class="sb" x="496" y="242" text-anchor="end">Claude in Chrome, your Google sign-in</text>
-        <text class="never" x="496" y="262" text-anchor="end">reads findings, sends nothing</text>
+        <text class="up" x="496" y="222" text-anchor="end">via your Chrome (Claude in Chrome)</text>
+        <text class="sb" x="496" y="238" text-anchor="end">downloads sdlc.pyz, reads the findings</text>
+        <text class="never" x="496" y="258" text-anchor="end">runs sdlc.pyz here with Python, sends nothing</text>
 
         <!-- the code reaches the cloud by git push; SDLC 360 assesses it there -->
-        <path class="lk ink" d="M690 446V144a16 16 0 0 0-16-16H624" marker-end="url(#a2-m-ink)"/>
+        <path class="lk ink" d="M690 446V114a16 16 0 0 0-16-16H634" marker-end="url(#a2-m-ink)"/>
         <text class="up" x="680" y="226" text-anchor="end">git push</text>
-        <text class="sb" x="680" y="242" text-anchor="end">Re-assess clones</text>
-        <text class="sb" x="680" y="256" text-anchor="end">the branch</text>
 
 
         <use href="#a2-user" x="28" y="446" width="48" height="48"/>
@@ -242,21 +247,22 @@ Files: &lt;path:line&gt;, &lt;path:line&gt;</pre>
       <div class="a2-step" data-step="1"><div class="n">1</div><div>
         <h2>Assess your project</h2>
         <p class="a2-note" style="margin-top:0">Tell Claude Code in your repository:</p>
-        <pre class="prompt-text">SDLC 360 runs at __BASE__. First read its guide with: curl -s __BASE__/guide
+        <pre class="prompt-text">SDLC 360 is at __BASE__. Open __BASE__/#guide/agent in my Chrome with Claude in Chrome (I am signed in there) and follow it.
 Then: assess this repository</pre>
-        <p class="a2-note">It checks the repository on your machine in seconds; the results stay there.</p>
+        <p class="a2-note">Claude Code opens SDLC 360° in your Chrome, downloads <code>sdlc.pyz</code> and runs it
+        with Python here: fixed checks in seconds, no AI model. The results stay on your machine.</p>
       </div></div>
 
       <div class="a2-step" data-step="2"><div class="n">2</div><div>
         <h2>See where you stand</h2>
-        <p class="a2-note" style="margin-top:0">Open SDLC 360°: a verdict for each of nine aspects with its evidence, what
-        to fix first, how the project moved over time, other teams on the same checklist.</p>
+        <p class="a2-note" style="margin-top:0">Open SDLC 360°: a verdict for each of nine aspects with its evidence and
+        what to fix first, for any branch you pushed: pick it next to the project name and press Re-assess.</p>
       </div></div>
 
       <div class="a2-step" data-step="3"><div class="n">3</div><div>
         <h2>Fix a finding</h2>
         <p class="a2-note" style="margin-top:0">Tell Claude Code:</p>
-        <pre class="prompt-text">SDLC 360 runs at __BASE__. First read its guide with: curl -s __BASE__/guide
+        <pre class="prompt-text">SDLC 360 is at __BASE__. Open __BASE__/#guide/agent in my Chrome with Claude in Chrome (I am signed in there) and follow it.
 Then: fix the most important finding</pre>
         <p class="a2-note">Or name one: every finding in SDLC 360° shows this line with its own name. Claude Code fixes it
         in one commit, checks again and tells you: closed and nothing regressed, or "this needs your decision", or "the
