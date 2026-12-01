@@ -148,3 +148,29 @@ def test_cloud_server_endpoints(cloud, tmp_path):
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_every_git_call_in_a_clone_sends_the_token_to_its_host_only(monkeypatch, tmp_path):
+    """A partial clone fetches file contents at checkout too: without the token Azure DevOps answered
+    "could not read Username" when Re-assess picked another branch."""
+    from src.repo import run_git
+
+    monkeypatch.setenv("SDLC360_GIT_HOSTS", "dev.azure.com,git.example.org")
+    monkeypatch.setenv("SDLC360_GIT_TOKEN", "t" * 8)
+    seen = {}
+
+    def fake_run(cmd, **kw):
+        seen.update(env=kw["env"])
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    run_git(tmp_path, "checkout", "--quiet", "origin/feature")
+    env = seen["env"]
+    assert env["GIT_CONFIG_COUNT"] == "2" and env["GIT_TERMINAL_PROMPT"] == "0"
+    assert {env["GIT_CONFIG_KEY_0"], env["GIT_CONFIG_KEY_1"]} == {
+        "http.https://dev.azure.com/.extraheader",
+        "http.https://git.example.org/.extraheader",
+    }
+    monkeypatch.delenv("SDLC360_GIT_TOKEN")
+    run_git(tmp_path, "status")
+    assert seen["env"] is None  # no token: git runs with the environment as it is

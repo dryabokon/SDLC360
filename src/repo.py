@@ -130,6 +130,7 @@ def clone_url(host: str, path: str) -> str:
 
 
 def run_git(cwd: Path, *args: str, check: bool = True, env: dict[str, str] | None = None) -> str:
+    env = env or hosting.git_auth_env_all() or None  # a partial clone may fetch contents on any call: the token goes along
     res = subprocess.run(
         ["git", "-c", "core.longpaths=true", *args],
         cwd=cwd,

@@ -52,3 +52,18 @@ def git_auth_env(host: str) -> dict[str, str]:
         "GIT_CONFIG_VALUE_0": f"Authorization: Basic {basic}",
         "GIT_TERMINAL_PROMPT": "0",
     }
+
+
+def git_auth_env_all() -> dict[str, str]:
+    """git_auth_env for every host of SDLC360_GIT_HOSTS at once, each header bound to its own host. For any git call
+    in a clone: a partial clone (--filter=blob:none) fetches file contents on demand, at checkout and later, and
+    without the token Azure DevOps answers "could not read Username"."""
+    token = os.environ.get("SDLC360_GIT_TOKEN", "").strip()
+    if not token or not git_hosts():
+        return {}
+    basic = base64.b64encode(f"oauth2:{token}".encode()).decode()
+    env = {"GIT_CONFIG_COUNT": str(len(git_hosts())), "GIT_TERMINAL_PROMPT": "0"}
+    for i, host in enumerate(git_hosts()):
+        env[f"GIT_CONFIG_KEY_{i}"] = f"http.https://{host}/.extraheader"
+        env[f"GIT_CONFIG_VALUE_{i}"] = f"Authorization: Basic {basic}"
+    return env

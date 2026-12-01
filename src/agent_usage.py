@@ -24,7 +24,7 @@ import subprocess
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import skill_review
+from . import hosting, skill_review
 from .hosting import is_remote
 from .model import band, grade
 from .repo import NO_WINDOW
@@ -195,7 +195,15 @@ def parse_session(f: Path) -> dict:
 
 
 def _git(repo: Path, *args: str) -> str:
-    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW)
+    r = subprocess.run(
+        ["git", "-C", str(repo), *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        creationflags=NO_WINDOW,
+        env={**os.environ, **hosting.git_auth_env_all()},
+    )
     return r.stdout if r.returncode == 0 else ""
 
 
