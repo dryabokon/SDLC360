@@ -138,7 +138,7 @@ Files: &lt;path:line&gt;, &lt;path:line&gt;</pre>
 <section class="gsec a2" id="g-architecture" data-tab="architecture" data-title="Architecture" data-agent="no">
   <div class="a2-cols">
     <div class="card">
-      <svg class="a2-svg" viewBox="0 0 760 692" role="img" aria-label="SDLC 360 in the cloud above your machine; you talk to Claude Code in three steps; only results go up, the code stays on your machine">
+      <svg class="a2-svg" viewBox="0 0 760 692" role="img" aria-label="SDLC 360 in the cloud above your machine; Claude Code reads it through your Chrome and sends nothing; the cloud assesses what you push">
         <defs>
           <marker id="a2-m-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--a2-link)"/></marker>
           <marker id="a2-m-meta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--a2-meta)"/></marker>
@@ -159,15 +159,7 @@ Files: &lt;path:line&gt;, &lt;path:line&gt;</pre>
         <rect class="chip" x="348" y="90" width="122" height="26" rx="6"/><text class="chipt" x="409" y="107" text-anchor="middle">verdicts + evidence</text>
         <rect class="chip" x="476" y="90" width="62" height="26" rx="6"/><text class="chipt" x="507" y="107" text-anchor="middle">history</text>
         <rect class="chip" x="544" y="90" width="58" height="26" rx="6"/><text class="chipt" x="573" y="107" text-anchor="middle">teams</text>
-        <text class="sysi" x="348" y="146" style="fill:var(--a2-meta);font-weight:600">holds results only: no code, no file contents</text>
-
-        <!-- results go up -->
-        <path class="lk meta" d="M530 438V168" marker-end="url(#a2-m-meta)"/>
-        <circle cx="530" cy="234" r="21" style="fill:var(--surface);stroke:var(--a2-meta);stroke-width:1.5"/>
-        <path d="M522.5 241.5h15a4.6 4.6 0 0 0 .5-9.2 6.4 6.4 0 0 0-12.3-1.4 4.3 4.3 0 0 0-3.2 10.6z" style="fill:none;stroke:var(--a2-meta);stroke-width:1.6;stroke-linejoin:round"/>
-        <text class="up" x="566" y="226">results go up</text>
-        <text class="sb" x="566" y="242">verdicts, file paths, numbers</text>
-        <text class="never" x="566" y="262">your code never does</text>
+        <text class="sysi" x="348" y="146" style="fill:var(--a2-meta);font-weight:600">assesses what is pushed, any branch</text>
 
         <!-- you look at SDLC 360 (step 2) -->
         <path class="lk ink" d="M52 444V112a16 16 0 0 1 16-16H326" marker-end="url(#a2-m-ink)"/>
@@ -178,7 +170,25 @@ Files: &lt;path:line&gt;, &lt;path:line&gt;</pre>
           <rect x="0.8" y="7" width="13" height="10" rx="2" style="fill:var(--text)"/><path d="M3.5 7V4.5a3.8 3.8 0 0 1 7.6 0V7"/>
         </g>
         <text class="zt m" x="54" y="664">Your machine</text>
-        <text class="zs" x="152" y="664">the code stays here</text>
+        <text class="zs" x="152" y="664">local checks stay here</text>
+
+        <!-- Claude Code reads SDLC 360 through your Chrome -->
+        <path class="lk meta" d="M530 168V438" marker-end="url(#a2-m-meta)"/>
+        <circle cx="530" cy="234" r="21" style="fill:var(--surface);stroke:var(--a2-meta);stroke-width:1.5"/>
+        <g transform="translate(519 225)" style="fill:none;stroke:var(--a2-meta)" stroke-width="1.6">
+          <rect x="0" y="0" width="22" height="18" rx="3"/><path d="M0 5.5H22"/>
+          <g style="fill:var(--a2-meta);stroke:none"><circle cx="3.5" cy="2.8" r="1"/><circle cx="6.8" cy="2.8" r="1"/><circle cx="10.1" cy="2.8" r="1"/></g>
+        </g>
+        <text class="up" x="496" y="226" text-anchor="end">through your Chrome</text>
+        <text class="sb" x="496" y="242" text-anchor="end">Claude in Chrome, your Google sign-in</text>
+        <text class="never" x="496" y="262" text-anchor="end">reads findings, sends nothing</text>
+
+        <!-- the code reaches the cloud by git push; SDLC 360 assesses it there -->
+        <path class="lk ink" d="M690 446V144a16 16 0 0 0-16-16H624" marker-end="url(#a2-m-ink)"/>
+        <text class="up" x="680" y="226" text-anchor="end">git push</text>
+        <text class="sb" x="680" y="242" text-anchor="end">Re-assess clones</text>
+        <text class="sb" x="680" y="256" text-anchor="end">the branch</text>
+
 
         <use href="#a2-user" x="28" y="446" width="48" height="48"/>
         <text class="nm" x="52" y="514" text-anchor="middle">You</text>
@@ -204,7 +214,7 @@ Files: &lt;path:line&gt;, &lt;path:line&gt;</pre>
         </g>
         <g class="bubble cc" data-step="1">
           <path class="bb" d="M190 358H478A14 14 0 0 1 492 372V378L512 398L492 390V396A14 14 0 0 1 478 410H190A14 14 0 0 1 176 396V372A14 14 0 0 1 190 358Z"/>
-          <text class="bt" x="192" y="381">Done. Your results are in SDLC 360°:</text>
+          <text class="bt" x="192" y="381">Done, here on your machine:</text>
           <text class="bt" x="192" y="399">7 findings are critical.</text>
         </g>
         <!-- 2: see -->
