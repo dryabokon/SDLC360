@@ -1371,7 +1371,8 @@ function refOptions(d) {  // a local folder: what is on disk first (the default)
 }
 let hereFor = null;
 function fillHere(p) {  // next to the project name: what Re-assess reads; a local folder offers its branches, on disk first
-  const sel = $("#here-ref"), btn = $("#here-btn"); hereFor = p.source; sel.hidden = true;
+  const sel = $("#here-ref"), btn = $("#here-btn"); hereFor = p.source;  // shown at once: the branches arrive in a second
+  sel.innerHTML = `<option value="">loading branches…</option>`; sel.hidden = !p.target; sel.dataset.shown = "";
   btn.title = "Assess again at the latest commit of the main branch";
   if (!p.target) return;
   branchesOf(p.target).then((html) => { if (hereFor !== p.source) return;
@@ -1380,7 +1381,7 @@ function fillHere(p) {  // next to the project name: what Re-assess reads; a loc
     const shown = r.on_disk ? [...sel.options].find((o) => o.value === "working-copy")
       : [...sel.options].find((o) => o.value && plain(o.value) === r.branch) || [...sel.options].find((o) => o.value === "");
     if (shown) { sel.value = shown.value; sel.dataset.shown = shown.value; }
-    hereLabel(); }).catch(() => {});
+    hereLabel(); }).catch(() => { if (hereFor === p.source) sel.innerHTML = `<option value="">main branch (the branch list could not be read)</option>`; });
 }
 function hereLabel() {  // Re-assess when the choice is the branch on screen, else say that another branch will be assessed
   const sel = $("#here-ref"), btn = $("#here-btn"); if (btn.classList.contains("busy")) return;
