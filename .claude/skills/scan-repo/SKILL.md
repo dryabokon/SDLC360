@@ -22,12 +22,12 @@ description: Run an SDLC360 assessment of a GitHub or local repository and summa
 4. Report back in this order: the overall result; the aspects capped by the critical gate and why; the 5 most
    valuable actions with their evidence. Quote evidence from `checks[].evidence` and do not invent it.
 5. Point the user to `runs/<id>/report.html`, or to `./start.sh` for the web app.
-6. To fix a finding in the assessed repository, the agent there gets either one finding's prompt
-   (`python sdlc.py handoff <id> --check <finding>`, Copy prompt in the app) or the line
-   "SDLC 360 runs at http://127.0.0.1:8360. First read its guide with: curl -s http://127.0.0.1:8360/guide Then: ...".
-   That agent only reads
-   SDLC360 and finds its run with `/api/findings?repo=<folder>&branch=<its branch>`. After its change, re-assess
-   (the app's Re-assess reads the folder on disk by default; the CLI needs `--ref working-copy` to see a change not
-   yet on main) and compare: `python sdlc.py handoff <before> --verify <after>`.
+6. In another repository the person tells its agent the line
+   "SDLC 360 runs at http://127.0.0.1:8360. First read its guide with: curl -s http://127.0.0.1:8360/guide Then:
+   assess this repository" (or "fix <finding>"). That agent downloads the scanner from the app (`/sdlc.pyz`), assesses
+   its own folder there and sends only the run back: `python sdlc.pyz scan . [--ref working-copy] --send <app>`. The
+   code never leaves its machine. It finds its run with `/api/findings?repo=<folder>&branch=<its branch>`, and after
+   its fix assesses again with `--ref working-copy` and compares (`/api/verify`, or here
+   `python sdlc.py handoff <before> --verify <after>`).
 
 If the scan fails, read `runs/<id>/scan.log` and `manifest.json` (`status: failed`, `error`).

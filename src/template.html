@@ -313,14 +313,57 @@ body.guide{display:block;height:auto}
 .gsec .prompt-text{max-height:none;margin:6px 0}
 .gsec .cktab tbody tr{cursor:default}.gsec .cktab tbody tr:hover td{background:none}
 .gsec .cktab td:nth-child(2) code{word-break:break-all}
-.arch-card{padding:24px 14px}
-.arch{width:100%;max-width:1200px;height:auto;margin:0 auto;display:block}
-.arch .ln.acc{stroke:var(--series-1)}.arch .ah-a{fill:var(--series-1)}
-.arch .num{fill:var(--series-1)}.arch .nt{fill:#fff;font-size:12px;font-weight:700}.arch .nt.sm{font-size:11px}
-.arch .bx{fill:var(--bg);stroke:var(--line);stroke-width:1.5}.arch .bx.app{stroke:var(--series-1);stroke-width:2}
-.arch .tt{fill:var(--text);font-size:14px;font-weight:600}.arch .st{fill:var(--muted);font-size:11.5px}
-.arch .lb{fill:var(--muted);font-size:11.5px}.arch .ln{fill:none;stroke:var(--axis);stroke-width:1.5}
-.arch .ln.dash{stroke-dasharray:5 4}.arch .ah{fill:var(--axis)}
+/* Guide, Architecture: who talks to whom (a collaboration diagram) and the dialogs of each step; hover links the two */
+.a2{--a2-you:var(--text);--a2-cc:#c96442;--a2-cc-soft:#f6e7e0;--a2-read:#8a8a8a;--a2-meta:var(--series-1);--a2-hl:#fff7e8}
+:root[data-theme=dark] .a2{--a2-cc:#e08a6b;--a2-cc-soft:#2a1c16;--a2-hl:#221d14}
+.a2-yours{display:flex;flex-wrap:wrap;gap:8px}
+.a2-yours span{display:inline-flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:4px 12px 4px 5px;font-weight:600}
+.a2-yours i{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--a2-you);color:var(--bg);font-size:11px}
+.a2-yours em{font-style:normal;color:var(--muted);align-self:center}
+.a2-cols{display:grid;grid-template-columns:minmax(0,700px) minmax(0,1fr);gap:12px;align-items:start}
+@media (max-width:1100px){.a2-cols{grid-template-columns:1fr}}
+.a2-svg{display:block;width:100%;height:auto}
+.a2-svg .nm{font-size:13px;font-weight:600;fill:var(--text)}.a2-svg .sb{font-size:11px;fill:var(--muted)}
+.a2-svg .zone{stroke-width:1.4;stroke-dasharray:7 5}.a2-svg .zone.m{fill:var(--bg);stroke:var(--faint)}
+.a2-svg .zone.c{fill:color-mix(in srgb,var(--a2-meta) 6%,var(--surface));stroke:var(--a2-meta)}
+.a2-svg .zt{font-size:13px;font-weight:700}.a2-svg .zt.m{fill:var(--text)}.a2-svg .zt.c{fill:var(--a2-meta)}.a2-svg .zs{font-size:11.5px;fill:var(--muted)}
+.a2-svg .sys{fill:#030303}.a2-svg .syst{fill:#ececec;font-weight:700}.a2-svg .sysi{fill:#a1a1a1;font-size:10.5px}
+.a2-svg .chip{fill:#262626}.a2-svg .chipt{fill:#ececec;font-size:11px}
+.a2-svg .lk{fill:none;stroke-width:2.2}.a2-svg .lk.you{stroke:var(--a2-you)}.a2-svg .lk.cc{stroke:var(--a2-cc)}
+.a2-svg .lk.rd{stroke:var(--a2-read);stroke-dasharray:6 5}.a2-svg .lk.meta{stroke:var(--a2-meta);stroke-width:3}
+.a2-svg .ma{fill:none;stroke-width:1.6}.a2-svg .ma.you{stroke:var(--a2-you)}.a2-svg .ma.cc{stroke:var(--a2-cc)}
+.a2-svg .ml{transition:opacity .12s}.a2-svg .ml .bd{fill:var(--surface);stroke-width:1.3}
+.a2-svg .ml .bn{font-size:10px;font-weight:700}.a2-svg .ml .lt{font-size:12px;font-weight:600}
+.a2-svg .ml.you .bd{stroke:var(--a2-you)}.a2-svg .ml.you .bn,.a2-svg .ml.you .lt{fill:var(--a2-you)}
+.a2-svg .ml.cc .bd{stroke:var(--a2-cc)}.a2-svg .ml.cc .bn,.a2-svg .ml.cc .lt{fill:var(--a2-cc)}
+.a2-svg .ml.meta .bd{stroke:var(--a2-meta)}.a2-svg .ml.meta .bn{fill:var(--a2-meta)}
+.a2-svg .ml.on.you .bd{fill:var(--a2-you)}.a2-svg .ml.on.cc .bd{fill:var(--a2-cc)}.a2-svg .ml.on.meta .bd{fill:var(--a2-meta)}.a2-svg .ml.on .bn{fill:var(--bg)}
+.a2-svg.dim .ml:not(.on){opacity:.25}
+.a2-svg .tag{fill:var(--surface);stroke:var(--a2-meta);stroke-width:1.4}.a2-svg .tagt{font-size:11px;font-weight:700;fill:var(--a2-meta)}.a2-svg .tags{font-size:10px;fill:var(--muted)}
+.a2-legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:11.5px;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}
+.a2-legend svg{display:inline-block;width:28px;height:8px;vertical-align:middle;margin-right:5px}
+.a2-cross{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.a2-cross div{border-radius:8px;padding:8px 10px;font-size:12px;color:var(--ink-2)}
+.a2-cross .m{background:var(--fill)}.a2-cross .c{background:color-mix(in srgb,var(--a2-meta) 12%,var(--surface))}
+.a2-cross b{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px}.a2-cross .c b{color:var(--a2-meta)}
+.a2-steps{display:flex;flex-direction:column;gap:10px}
+.a2-step{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);transition:background .12s}
+.a2-step.on{background:var(--a2-hl)}
+.a2-step .n{width:22px;height:22px;border-radius:50%;background:var(--fill);border:1px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--ink-2)}
+.a2-step.you .n{background:var(--a2-you);color:var(--bg);border-color:var(--a2-you)}
+.a2-step h2{font-size:13.5px;margin:1px 0 6px}.a2-step h2 small{font-weight:400;color:var(--muted);font-size:11.5px;margin-left:6px}
+.a2-step .a2-note{color:var(--muted);font-size:12px;margin:6px 0 0}
+.a2-step .msg{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.a2-step .av{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center}
+.a2-step .av.u{background:var(--fill);border:1px solid var(--line)}.a2-step .av.c{background:var(--a2-cc-soft)}.a2-step .av svg{width:15px;height:15px}
+.a2-step .bub{border-radius:4px 10px 10px 10px;padding:7px 10px;min-width:0}
+.a2-step .bub.u{background:var(--fill);font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+.a2-step .bub.c{background:var(--a2-cc-soft)}
+.a2-step .tool{display:block;font:11px ui-monospace,Consolas,monospace;color:var(--muted);margin-bottom:3px}
+.a2-step .alt{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 0 32px}
+.a2-step .alt div{border:1px dashed var(--line);border-radius:8px;padding:6px 8px;font-size:12px;color:var(--ink-2)}
+.a2-step .alt b{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-bottom:2px}
+.a2-step .ok{color:var(--good-text);font-weight:600}.a2-step .meta{color:var(--a2-meta);font-weight:600}
 </style>
 </head>
 <body>
@@ -470,6 +513,13 @@ function renderGuide() {  // the sections of guide.html, one per tab, already in
   $("#guide-nav").innerHTML = secs.map((s) => `<button data-s="${s.dataset.tab}" class="${s.dataset.tab === state.guide ? "on" : ""}">${esc(s.dataset.title)}</button>`).join("");
   $("#guide-nav").querySelectorAll("button[data-s]").forEach((b) => b.onclick = () => go("guide", b.dataset.s));
   secs.forEach((s) => s.hidden = s.dataset.tab !== state.guide);
+  const arch = document.querySelector("#guide-pane .a2");
+  if (arch && !arch.dataset.bound) {  // the Architecture tab: hovering a step lights it in the diagram and in the dialogs
+    arch.dataset.bound = "1";
+    const all = [...arch.querySelectorAll("[data-step]")], svg = arch.querySelector(".a2-svg");
+    const on = (n) => { all.forEach((e) => e.classList.toggle("on", e.dataset.step === n)); svg.classList.toggle("dim", !!n); };
+    all.forEach((e) => { e.onmouseenter = () => on(e.dataset.step); e.onmouseleave = () => on(null); });
+  }
 }
 function render() {
   hideTip();
