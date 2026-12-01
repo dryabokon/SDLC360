@@ -36,6 +36,11 @@ def slug(s: str) -> str:
 
 
 def self_version() -> dict:
+    from .pack import packed_version
+
+    packed = packed_version()  # unpacked from the app's sdlc.pyz: the app's commit, not a git folder
+    if packed:
+        return packed
     try:
         sha = run_git(PROJECT_ROOT, "rev-parse", "HEAD").strip()
         dirty = bool(run_git(PROJECT_ROOT, "status", "--porcelain").strip())

@@ -14,13 +14,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import agent_usage, calibration, handoff, hosting, profiles
+from . import agent_usage, calibration, handoff, hosting, pack, profiles, upload
 from .acceptance import criteria, method_for, reference_cards
 from .dimensions import DIMENSIONS
 from .hosting import is_remote
 from .render import render_app, render_guide
 from .repo import branches, check_target, default_ref, on_disk, resolve_target, run_git
-from .runner import DEFAULT_CACHE, DEFAULT_RUNS, PROJECT_ROOT, RUN_ID_RE, list_projects, run_scan
+from .runner import DEFAULT_CACHE, DEFAULT_RUNS, PROJECT_ROOT, RUN_ID_RE, list_projects, run_scan, self_version
 from .scanner import finalize
 
 log = logging.getLogger("sdlc360")
@@ -218,6 +218,19 @@ def make_handler(runs_dir: Path, cache_dir: Path):
                     self.end_headers()
                     return None
                 return self._send(200, render_guide(self._base()).encode("utf-8"), "text/html; charset=utf-8")
+            if path == "/sdlc.pyz":  # the scanner in one file: an agent assesses on its own machine and sends the run back
+                data, sha = pack.pyz(self_version())
+                self.send_response(200)
+                self.send_header("Content-Type", "application/zip")
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Content-Disposition", 'attachment; filename="sdlc.pyz"')
+                self.send_header("X-SHA256", sha)
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(data)
+                return None
+            if path == "/sdlc.pyz.sha256":
+                return self._send(200, (pack.pyz(self_version())[1] + "  sdlc.pyz\n").encode(), "text/plain; charset=utf-8")
             if path == "/api/projects":
                 return self._json(list_projects(runs_dir))
             if path == "/api/branches":  # what a local folder can be assessed at (read only, nothing fetched)
@@ -376,6 +389,9 @@ def make_handler(runs_dir: Path, cache_dir: Path):
                     return self._json({"job": _start_calibration(runs_dir, cache_dir, bool(body.get("latest")))}, 202)
                 if path == "/api/catalog":
                     return self._json(catalog())
+                if path == "/api/upload":  # a run made on a person's machine with sdlc.pyz: manifest and report only
+                    run = upload.receive(runs_dir, body.get("manifest"), body.get("report"))
+                    return self._json({"run": run.name, "url": f"{self._base()}/"}, 201)
                 if len(parts) == 5 and parts[1:3] == ["api", "runs"] and parts[4] == "agent" and RUN_ID_RE.match(parts[3]):
                     return self._attach_sessions(runs_dir / parts[3], body.get("sessions"))
             except ValueError as e:

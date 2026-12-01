@@ -27,6 +27,15 @@ def cmd_scan(a: argparse.Namespace) -> int:
         cache_dir=Path(a.cache_dir),
     )
     print(str(run_dir))
+    if a.send:  # to the app: the manifest and report.json, verdicts, paths and numbers; no text of the repository
+        from .upload import send
+
+        try:
+            got = send(run_dir, a.send)
+        except RuntimeError as e:
+            print(str(e), file=sys.stderr)
+            return 1
+        print(f"sent: run {got['run']} at {got['url']}")
     if a.open:
         webbrowser.open((run_dir / "report.html").resolve().as_uri())
     return 0
@@ -159,6 +168,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--checklist", help="a capabilities markdown file to use instead of the standard list")
     s.add_argument("--refresh", action="store_true", help="git fetch a cached clone before scanning")
     s.add_argument("--open", action="store_true", help="open the HTML report when done")
+    s.add_argument("--send", metavar="APP", help="send the run (report and manifest, no code) to the SDLC 360 app at this address")
     s.set_defaults(func=cmd_scan)
 
     r = sub.add_parser("render", help="re-render a run (merging review.json if present)")
