@@ -23,8 +23,9 @@ Read `README.md` first, then `docs/architecture.md`.
   throw-away shared clone; the app's Re-assess (next to the project name) defaults to the folder as it is on disk
   (`working-copy`), its list picks main or another branch. `/api/findings?repo=&branch=` gives an agent its branch's run
 - the scanner in one file: the app serves `/sdlc.pyz` (`src/pack.py`, built from this checkout); on a person's machine
-  `python sdlc.pyz scan . [--ref working-copy] --send <app>` assesses there and posts the manifest and report to
-  `/api/upload` (`src/upload.py`): the code never leaves the machine
+  `python sdlc.pyz scan . --ref working-copy` and `handoff` assess there, for that person's agent only. The hosted app
+  shows only what is pushed, assessed by itself from the repository (Re-assess); a local run is never sent to it
+  (`--send` and `/api/upload`, `src/upload.py`, are left for a local app)
 - hand a finding to an agent in the assessed repository: `python sdlc.py handoff <run-id> [--list | --check <id> | --verify <later-run>]` (`src/handoff.py`); what an agent in another repository can ask the app: `src/guide.html` at `/guide`
 - calibrate: `python sdlc.py calibrate [--latest]` (the app's refresh button is `--latest`: moves the pins; writes `runs/calibrations/<id>.json`)
 - tests: `.venv/Scripts/python -m pytest --cov` (Linux/macOS: `.venv/bin/...`)

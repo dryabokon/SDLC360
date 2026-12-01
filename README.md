@@ -66,13 +66,14 @@ To close a gap, copy the finding's prompt for Claude Code (under What to do), or
 ...". The **Guide** (header) is a page of the app: For you, For the agent, Architecture; the agent gets the same text
 with `curl` at `/guide`.
 
-### Your code stays on your machine
+### Two assessments, two jobs
 
-The app serves its scanner as one file. Claude Code in your project downloads it, assesses the folder there and sends
-back only the run: verdicts, file paths and numbers, never a line of a file or a commit message.
+The app shows only what is pushed, assessed by the app itself from the repository: after a push, Re-assess on that
+branch. Claude Code in your project works with the app's scanner on your machine, for itself, and sends nothing back:
+a draft of one machine is not what the team should see.
 
 ```
-curl -s -o sdlc.pyz http://127.0.0.1:8360/sdlc.pyz
-python sdlc.pyz scan . --send http://127.0.0.1:8360                      # the main branch
-python sdlc.pyz scan . --ref working-copy --send http://127.0.0.1:8360   # the folder as it is, after a fix
+curl -s -o sdlc.pyz <app>/sdlc.pyz            # behind Google sign-in: through your browser
+python sdlc.pyz scan . --ref working-copy     # the folder as it is, uncommitted changes included
+python sdlc.pyz handoff <run folder> --list   # its findings; --check <id>, --verify <later run folder>
 ```

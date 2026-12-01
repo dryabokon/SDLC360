@@ -9,23 +9,25 @@
         <li><b>Tell Claude Code</b>, in your repository:
           <pre class="prompt-text">SDLC 360 runs at __BASE__. First read its guide with: curl -s __BASE__/guide
 Then: assess this repository</pre>
-          It downloads the scanner from SDLC 360°, assesses the folder on your machine and sends back only the report:
-          verdicts, file paths and numbers. Your code stays on your machine.</li>
-        <li><b>Look here</b>: the project is in the project list (top left). Choose a finding. Every finding shows the
-          line to give the agent, with its id, under What to do.</li>
+          It downloads the scanner from SDLC 360° and assesses the folder on your machine, for itself: nothing is sent
+          back. If this site asks for a Google sign-in, tell it to read the site through your browser.</li>
+        <li><b>Look here</b>: the project is in the project list (top left), by its repository URL. What you see here
+          is only what was pushed, assessed by SDLC 360°: after a push, press Re-assess and pick the branch. Every
+          finding shows the line to give the agent, with its id, under What to do.</li>
         <li><b>Tell Claude Code which one</b>:
           <pre class="prompt-text">SDLC 360 runs at __BASE__. First read its guide with: curl -s __BASE__/guide
 Then: fix the most important finding</pre>
           Or name one: every finding shows this line with its own name, under What to do. It reads the finding, checks it against the code, fixes it in one commit, assesses the folder again and
           compares the two runs. Its answer: what changed and that the finding closed, or "this needs your decision",
-          or "the finding is wrong" with the files.</li>
+          or "the finding is wrong" with the files. Then push, and press Re-assess here.</li>
       </ol>
     </div>
     <div class="card">
-      <h3>What leaves your machine</h3>
+      <h3>Two assessments, two jobs</h3>
       <ul class="guide-steps">
-        <li>Sent: a verdict per check, file paths as evidence, counts and ratios, commit ids and dates.</li>
-        <li>Never sent: source code, file contents, diffs, commit messages, secrets.</li>
+        <li>On your machine: the agent's working loop, your folder as it is, uncommitted changes included. Never sent
+          here: a draft is not what the team should see.</li>
+        <li>Here: what is pushed, assessed by SDLC 360° itself from the repository. The one result everybody trusts.</li>
       </ul>
       <h3 style="margin-top:10px">Other things to ask after the first line</h3>
       <ul class="guide-steps">
@@ -49,31 +51,22 @@ Then: fix the most important finding</pre>
       <h2>For the coding agent</h2>
       <p>SDLC 360° assesses the repository you work in: a checklist of engineering capabilities (docs, AI harness,
       skills, code review, tests, code quality, CI/CD, security, LLM usage), each check Met, Partially met or Not met
-      with evidence. Its scanner runs on this machine, in your repository; SDLC 360° only gets the run. The person
-      chooses the finding.</p>
+      with evidence. You assess on this machine, for your own work; SDLC 360° shows the team only what is pushed,
+      assessed by itself from the repository. Send it nothing. The person chooses the finding.</p>
+      <p>Read this site with <code>curl -s</code>. If it answers with a Google sign-in page, read it, and download
+      the scanner, through the person's browser, where they are signed in.</p>
       <ol class="guide-steps">
-        <li><b>Find your run</b> by your folder, as <code>git rev-parse --show-toplevel</code> prints it, and your
-          branch, as <code>git branch --show-current</code> prints it:
-          <code>curl -s "__BASE__/api/findings?repo=D:/path/to/repo&amp;branch=&lt;branch&gt;"</code> (forward
-          slashes; <code>/d/path</code> works too). It returns the newest run of that branch: <code>run</code>,
-          <code>commit</code>, <code>branch</code>, <code>on_disk</code> (uncommitted changes were read),
-          <code>assessed_at</code> and the open <code>findings</code> in the order to fix them. If that branch has no
-          run yet, you get the newest run of another branch and a <code>note</code> saying so. On 404, or when the
-          person asks you to assess: step 2.</li>
         <li><b>Assess</b> with the scanner of SDLC 360°, fresh each time, kept outside the repository:
           <pre class="prompt-text">curl -s -o "${TMPDIR:-/tmp}/sdlc.pyz" __BASE__/sdlc.pyz
-python "${TMPDIR:-/tmp}/sdlc.pyz" scan . --send __BASE__</pre>
-          Run it at the top of the repository. Without <code>--ref</code> it assesses the main branch; with
-          <code>--ref working-copy</code> the folder as it is on disk, your branch and uncommitted changes included. It
-          writes nothing into the repository and sends the manifest and the report only. Its last line is
-          <code>sent: run &lt;run&gt;</code>. It needs Python 3.12+ and git; <code>__BASE__/sdlc.pyz.sha256</code> gives
-          its hash.</li>
-        <li><b>Check the run against your HEAD</b>: <code>commit</code> and <code>branch</code> against
-          <code>git rev-parse HEAD</code> and your branch. If you are ahead of it or the run is of another branch,
-          assess again (step 2) or judge the finding at your HEAD and say what differs.</li>
-        <li><b>Read the finding</b>: <code>curl -s "__BASE__/api/handoff?run=&lt;run&gt;&amp;id=&lt;finding&gt;"</code>.
-          Its <code>prompt</code> holds Expected, Found, What to do, how SDLC 360° checks it, what it cannot see, and
-          the steps.</li>
+python "${TMPDIR:-/tmp}/sdlc.pyz" scan . --ref working-copy --no-history</pre>
+          Run it at the top of the repository: the folder as it is on disk, your branch and uncommitted changes
+          included. It writes nothing into the repository; its last line is the run folder. It needs Python 3.12+ and
+          git; <code>__BASE__/sdlc.pyz.sha256</code> gives its hash.</li>
+        <li><b>Its findings</b>: <code>python sdlc.pyz handoff &lt;run folder&gt; --list</code>, in the order to fix
+          them. What the team sees for a pushed branch:
+          <code>curl -s "__BASE__/api/findings?repo=&lt;repository URL&gt;&amp;branch=&lt;branch&gt;"</code>.</li>
+        <li><b>Read the finding</b>: <code>python sdlc.pyz handoff &lt;run folder&gt; --check &lt;finding&gt;</code>.
+          It holds Expected, Found, What to do, how SDLC 360° checks it, what it cannot see, and the steps.</li>
         <li><b>Check it against the code.</b> SDLC 360° reads files, not intent, and can be wrong. If it does not hold,
           report it (below) and change nothing.</li>
         <li><b>Fix it</b>, unless it needs a decision by people: who approves changes, policy, architecture, or a
@@ -84,20 +77,20 @@ python "${TMPDIR:-/tmp}/sdlc.pyz" scan . --send __BASE__</pre>
           (an empty file, a lint-only config for a formatter). That does not count; do the real thing and say where
           the check would pass without it. If What to do needs what another finding covers (CI for a check run in
           CI), say so and leave it to that finding.</li>
-        <li><b>Assess again and compare</b>: step 2 with <code>--ref working-copy</code> gives the new run, then
-          <code>curl -s "__BASE__/api/verify?before=&lt;your first run&gt;&amp;after=&lt;new run&gt;"</code>. Closed
-          only if the finding is under <code>closed</code> and <code>regressed</code> is empty. If
-          <code>same_scanner</code> is false, SDLC 360° itself changed between the runs: say so.</li>
-        <li><b>Hand back</b>: what changed, the commit, and what the comparison says.</li>
+        <li><b>Assess again and compare</b>: step 1 gives the new run folder, then
+          <code>python sdlc.pyz handoff &lt;first run folder&gt; --verify &lt;new run folder&gt;</code>. Closed only if
+          the finding is closed and nothing regressed.</li>
+        <li><b>Hand back</b>: what changed, the commit, and what the comparison says. The person pushes, presses
+          Re-assess in SDLC 360° on that branch, and the team sees it there.</li>
       </ol>
     </div>
     <div class="card">
       <h3>Rules</h3>
       <ul class="guide-steps">
-        <li>GET requests with <code>curl -s</code>, and runs sent by <code>sdlc.pyz --send</code>. Nothing else is sent
-          to SDLC 360°: no file, no code, no text of the repository.</li>
+        <li>Only read SDLC 360°: GET requests. Never send it a run (no <code>--send</code>), a file or any text of the
+          repository: what it shows is what it assessed from the pushed repository itself.</li>
         <li>One finding, the one the person named. Not a batch. "The most important finding" is the first of
-          <code>findings</code> (step 1).</li>
+          <code>--list</code> (step 2).</li>
         <li>Your word does not close a finding; the comparison of two runs does.</li>
       </ul>
       <h3 style="margin-top:10px">A wrong finding: report it like this</h3>
@@ -119,8 +112,9 @@ Files: &lt;path:line&gt;, &lt;path:line&gt;</pre>
       <thead><tr><th>Question</th><th>Request</th><th>Answer</th></tr></thead>
       <tbody>
         <tr><td>The scanner</td><td><code>__BASE__/sdlc.pyz</code>, <code>__BASE__/sdlc.pyz.sha256</code></td>
-          <td>One file Python runs: <code>python sdlc.pyz scan . [--ref working-copy] --send __BASE__</code>. It sends the
-          run itself (<code>POST /api/upload</code>); do not call that yourself.</td></tr>
+          <td>One file Python runs: <code>python sdlc.pyz scan . --ref working-copy</code>, then
+          <code>python sdlc.pyz handoff &lt;run folder&gt; --list | --check &lt;id&gt; | --verify &lt;later run folder&gt;</code>.
+          Everything stays on your machine.</td></tr>
         <tr><td>What is open in my repository?</td><td><code>__BASE__/api/findings?repo=&lt;folder or URL&gt;&amp;branch=&lt;branch&gt;</code></td>
           <td><code>{run, source, commit, branch, on_disk, uncommitted, assessed_at, findings: [{id, kind, title, status}]}</code>
           of the newest run of the branch (<code>note</code> when there is none); <code>?run=&lt;run&gt;</code> for a given run.</td></tr>
