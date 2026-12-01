@@ -509,7 +509,9 @@ function go(view, sub) { state.view = view; if (sub) state[view === "guide" ? "g
 $("#crit-btn").onclick = () => go(state.view === "capabilities" ? "assessment" : "capabilities");
 $("#guide-btn").onclick = () => go(state.view === "guide" ? "assessment" : "guide");
 $("#crit-back").onclick = () => go("assessment");
-$("#home").onclick = (e) => { e.preventDefault(); if (REPORT) go("assessment", "overview"); };
+document.addEventListener("click", (e) => {  // the logo, and a deployment's mark left of it (SDLC360_BRAND): the overview
+  const a = e.target.closest && e.target.closest('a[href="#assessment/overview"]'); if (!a) return;
+  e.preventDefault(); if (REPORT) go("assessment", "overview"); });
 document.addEventListener("click", (e) => { const a = e.target.closest("[data-guide-tab]"); if (!a) return;  // a link to a tab of the Guide
   e.preventDefault(); e.stopPropagation(); go("guide", a.dataset.guideTab); });
 const PAGES = {
