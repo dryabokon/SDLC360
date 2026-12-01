@@ -279,7 +279,23 @@ select:focus,.txt:focus,.inl:focus{outline:2px solid var(--series-1);outline-off
 .onck{width:14px;height:14px;margin:2px 0 0;accent-color:var(--series-1);cursor:pointer;vertical-align:top}.onck:disabled{cursor:default;opacity:.5}
 #cap-tab td.on{text-align:center}
 .add form select{height:32px;max-width:150px}
-.brpill{display:inline-flex;align-items:center;gap:5px;flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:2px 10px;font-size:12.5px;color:var(--muted)}.brpill b{color:var(--text);font-weight:650}#here-btn{display:inline-flex;align-items:center;gap:7px}#here-btn.busy{color:var(--text);cursor:default}.cmeta.err{color:var(--bad,#c0392b)}.here{display:inline-flex;align-items:center;gap:6px;flex:none}.here select{max-width:380px;background:var(--surface);font-size:12.5px}
+.brsel{position:relative;flex:none}
+.brbtn{display:inline-flex;align-items:center;gap:8px;height:30px;max-width:360px;border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:0 8px 0 10px;font-size:12.5px;color:var(--text);cursor:pointer}
+.brbtn:hover,.brbtn[aria-expanded=true]{border-color:var(--faint)}.brbtn:disabled{opacity:.6;cursor:default}
+.brbtn .bn{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brbtn svg{width:14px;height:14px;flex:none;color:var(--muted)}
+.brtag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 6px;line-height:16px;white-space:nowrap;flex:none}
+.brtag.none{color:#b5651d;border-color:currentColor}
+.brmenu{position:absolute;top:36px;left:0;z-index:20;width:min(520px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.18);padding:6px;display:none}
+.brmenu.on{display:block}
+.brmenu input{width:100%;height:30px;border:1px solid var(--line);border-radius:6px;padding:0 9px;font-size:12.5px;margin-bottom:4px;background:var(--surface);color:var(--text)}
+.brlist{max-height:min(360px,50vh);overflow-y:auto;overflow-x:hidden}
+.brrow{display:grid;grid-template-columns:minmax(0,1fr) auto 92px;gap:12px;align-items:center;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:12.5px}
+.brrow:hover,.brrow.on{background:var(--fill)}
+.brrow .l{display:flex;align-items:center;gap:6px;min-width:0}.brrow .l span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brrow .sc{font-weight:650;font-size:12px;text-align:right}.brrow .sc.no{font-weight:400;color:var(--faint)}
+.brrow .age{color:var(--muted);text-align:right;white-space:nowrap}
+.noruns{max-width:520px;margin:12vh auto;text-align:center;color:var(--muted)}.noruns h2{color:var(--text);margin-bottom:8px}
+#here-btn{display:inline-flex;align-items:center;gap:7px}#here-btn.busy{color:var(--text);cursor:default}.cmeta.err{color:var(--bad,#c0392b)}.here{display:inline-flex;align-items:center;gap:6px;flex:none}.here select{max-width:380px;background:var(--surface);font-size:12.5px}
 @media (max-width:1100px){.ov2{grid-template-columns:1fr}.pbar{flex-wrap:wrap}}
 .calbox{margin:0 0 12px;padding:8px 10px;border-radius:8px;background:var(--fill)}.calbox>.lbl{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600;margin-bottom:3px}
 .rulelnk{color:inherit;text-decoration:none}.rulelnk:hover{color:var(--series-1);text-decoration:underline}
@@ -327,7 +343,7 @@ body.guide{display:block;height:auto}
 .a2-svg .zone{stroke-width:1}.a2-svg .zone.m{fill:var(--bg);stroke:var(--axis)}
 .a2-svg .zone.c{fill:color-mix(in srgb,var(--a2-meta) 6%,var(--surface));stroke:color-mix(in srgb,var(--a2-meta) 55%,var(--line))}
 .a2-svg .zt{font-size:13px;font-weight:700}.a2-svg .zt.m{fill:var(--text)}.a2-svg .zt.c{fill:var(--a2-meta)}.a2-svg .zs{font-size:11.5px;fill:var(--muted)}
-.a2-svg .sys{fill:var(--surface);stroke:color-mix(in srgb,var(--a2-meta) 45%,var(--line));stroke-width:1.4}.a2-svg .syst{fill:var(--text);font-weight:700}.a2-svg .sysi{fill:var(--muted);font-size:10.5px}
+.a2-svg .sys{fill:var(--surface);stroke:color-mix(in srgb,var(--a2-meta) 45%,var(--line));stroke-width:1.4}.a2-svg .syst{fill:var(--text);font-weight:700}.a2-svg .feat{fill:var(--text);font-weight:650;font-size:12.5px}.a2-svg .sysi{fill:var(--muted);font-size:10.5px}
 .a2-svg .chip{fill:var(--fill);stroke:var(--line)}.a2-svg .chipt{fill:var(--ink-2);font-size:11px}
 .a2-svg .lk{fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}.a2-svg .lk.you{stroke:var(--a2-you)}.a2-svg .lk.cc{stroke:var(--a2-cc)}
 .a2-svg .lk.rd{stroke:var(--a2-read);stroke-dasharray:6 5}.a2-svg .lk.meta{stroke:var(--a2-meta);stroke-width:3}
@@ -412,8 +428,9 @@ body.guide{display:block;height:auto}
       </div>
     </div>
   </div>
-  <span class="brpill" id="br-pill" hidden title="The branch this assessment is of"></span>
-  <span class="here" id="here" hidden><select id="here-ref" aria-label="Branch to assess" title="Branch to assess next; the page shows the branch on the left"></select>
+  <span class="here" id="here" hidden><span class="brsel" id="brsel">
+      <button type="button" class="brbtn" id="br-btn" aria-haspopup="listbox" aria-expanded="false" title="The branch on this page; pick another to see its assessment"><span class="bn" id="br-name">—</span><span id="br-tag"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="brmenu" id="br-menu"><input id="br-find" placeholder="Find a branch" autocomplete="off" spellcheck="false"><div class="brlist" id="br-list" role="listbox"></div></div></span>
     <button class="icon-btn" type="button" id="here-btn">Re-assess</button></span>
   <span class="ttl" id="page-name" hidden></span><span class="cmeta" id="proj-meta"></span>
   <span class="spacer"></span>
@@ -504,15 +521,14 @@ function context() {  // the second header row: the open project (a selector), o
   $("#crit-btn").classList.toggle("on", state.view === "capabilities"); $("#crit-btn").hidden = MODE !== "app";
   $("#guide-btn").classList.toggle("on", state.view === "guide"); $("#guide-btn").hidden = MODE !== "app";
   $("#crit-back").hidden = !page || !REPORT;
-  $("#picker").hidden = !!page; $("#page-name").hidden = !page; $("#here").hidden = !!page || !REPORT || MODE !== "app";
-  $("#br-pill").hidden = !!page || !REPORT;
+  $("#picker").hidden = !!page; $("#page-name").hidden = !page; $("#here").hidden = !!page || (!REPORT && !NO_RUN) || MODE !== "app";
   if (page) { $("#page-name").textContent = page[0]; $("#proj-meta").textContent = page[1]; return; }
+  if (!REPORT && NO_RUN && current) { $("#proj-name").textContent = current.name.split("/").pop(); $("#proj-meta").textContent = srcKind(current.source); $("#proj-meta").classList.remove("stale", "err"); return; }
   if (!REPORT) { $("#proj-name").textContent = MODE === "app" ? "Open a project" : "No project open"; $("#proj-meta").textContent = ""; return; }
   const r = REPORT.repo, h = r.head || {};
   $("#proj-name").textContent = r.source.replace(/^github\.com\//, "").replace(/^.*[\\/](?=[^\\/]+$)/, "");
   const ref = r.ref || {}, at = ref.kind === "working-copy" ? `${ref.name} on disk${ref.uncommitted ? ` (${ref.uncommitted} uncommitted)` : ""}` : ref.name || h.branch || "";
-  $("#br-pill").innerHTML = at ? `branch <b>${esc(at.replace(/^origin\//, ""))}</b>` : "<b>detached commit</b>";
-  $("#proj-meta").textContent = [srcKind(r.source), h.sha ? "commit " + h.sha.slice(0, 8) : "",
+  $("#proj-meta").textContent = [srcKind(r.source), MODE === "app" ? "" : at.replace(/^origin\//, ""), h.sha ? "commit " + h.sha.slice(0, 8) : "",
     "assessed " + fdatetime(REPORT.generated_at)].filter(Boolean).join(" · ");
   $("#proj-meta").classList.remove("err");
   $("#proj-meta").title = [ref.why ? `${ref.name}: ${ref.why}` : "", ref.stale ? `Branches ${ref.stale}.` : ""].filter(Boolean).join(" ");
@@ -537,7 +553,7 @@ function renderGuide() {  // the sections of guide.html, one per tab, already in
 }
 function render() {
   hideTip();
-  if (!REPORT && !FREE_VIEWS.includes(state.view)) { showEmpty(); return; }
+  if (!REPORT && !FREE_VIEWS.includes(state.view)) { if (NO_RUN) showNoRun(); else showEmpty(); return; }
   context();
   for (const v of VIEWS) $("#v-" + v).classList.toggle("on", v === state.view);
   $("#cap-bar").classList.toggle("hidden", state.view !== "capabilities");
@@ -1327,7 +1343,7 @@ function deleteProject(btn, p) {  // first click asks, the second one deletes ev
       renderProjects(); if (!current) { setProjectName(); render(); } });
   }).catch((err) => { btn.disabled = false; btn.textContent = err.message || "Failed"; });
 }
-function loadProject(p) { current = p; CURRENT_RUN = p.runs[0].id; store("sdlc360-project", p.source); if (MODE === "app") fillHere(p);
+function loadProject(p) { current = p; CURRENT_RUN = p.runs[0].id; NO_RUN = null; store("sdlc360-project", p.source); if (MODE === "app") fillHere(p);
   return api(`/api/runs/${encodeURIComponent(p.runs[0].id)}`).then((rep) => { REPORT = rep; setProjectName(); renderProjects(); render(); }); }
 function refreshProjects() {
   return api("/api/projects").then((ps) => { PROJECTS = ps; renderProjects();
@@ -1369,35 +1385,91 @@ function refOptions(d) {  // a local folder: what is on disk first (the default)
   return opt("working-copy", here) + (d.default ? opt(d.default, withDate(`${d.default} · main branch`, d.branches.find((b) => b.name === d.default))) : "")
     + d.branches.filter((b) => b.name !== d.default && b.name !== c.name).slice(0, 60).map((b) => opt(b.name, withDate(b.name, b))).join("");
 }
-let hereFor = null;
-function fillHere(p) {  // next to the project name: what Re-assess reads; a local folder offers its branches, on disk first
-  const sel = $("#here-ref"), btn = $("#here-btn"); hereFor = p.source;  // shown at once: the branches arrive in a second
-  sel.innerHTML = `<option value="">loading branches…</option>`; sel.hidden = !p.target; sel.dataset.shown = "";
-  btn.title = "Assess again at the latest commit of the main branch";
+/* the branch menu next to the project name: the branch the page shows; picking one shows its assessment, or says
+   there is none. Each row: the name on the left, its newest assessment and the age of its last commit on the right. */
+let hereFor = null, NO_RUN = null, BR = { items: [], value: null };
+const plainRef = (v) => (v || "").replace(/^origin\//, "");
+function branchItems(p, d) {
+  const runOf = (it) => it.value === "working-copy" ? p.runs.find((r) => r.on_disk) : p.runs.find((r) => !r.on_disk && r.branch === plainRef(it.value));
+  let items;
+  if (d.current !== undefined) {  // a local folder: what is on disk, its main branch, then the others, newest first
+    const c = d.current || {};
+    items = [{ value: "working-copy", name: c.name || (c.sha ? "commit " + c.sha.slice(0, 8) : "the folder"), tag: "on disk" + (c.uncommitted ? `, ${c.uncommitted} uncommitted` : "") }];
+    if (d.default) items.push({ value: d.default, name: d.default, tag: "main", date: (d.branches.find((b) => b.name === d.default) || {}).date });
+    items.push(...d.branches.filter((b) => b.name !== d.default && b.name !== c.name).map((b) => ({ value: b.name, name: b.name, date: b.date })));
+  } else {  // a repository by URL: every branch, newest commit first; the one a plain Assess takes is "main"
+    const main = d.main || d.default;
+    items = d.branches.map((b) => ({ value: b.name, name: plainRef(b.name), date: b.date, tag: b.name === main ? "main" : "" }));
+  }
+  return items.map((it) => ({ ...it, run: runOf(it) }));
+}
+function fillHere(p) {
+  hereFor = p.source; BR = { items: [], value: null }; $("#br-menu").classList.remove("on");
+  const r = p.runs[0]; brButton(r ? (r.on_disk ? "on disk" : r.branch || "detached commit") : "—", null, true);
   if (!p.target) return;
-  branchesOf(p.target).then((html) => { if (hereFor !== p.source) return;
-    sel.innerHTML = html; sel.hidden = false; btn.title = isLocal(p.target) ? "Assess what is chosen on the left; your folder is never changed" : "Assess the latest commit of the branch chosen on the left";
-    const r = p.runs[0], plain = (v) => v.replace(/^origin\//, "");  // the branch on screen is the one chosen
-    const shown = r.on_disk ? [...sel.options].find((o) => o.value === "working-copy")
-      : [...sel.options].find((o) => o.value && plain(o.value) === r.branch) || [...sel.options].find((o) => o.value === "");
-    if (shown) { sel.value = shown.value; sel.dataset.shown = shown.value; }
-    hereLabel(); }).catch(() => { if (hereFor === p.source) sel.innerHTML = `<option value="">main branch (the branch list could not be read)</option>`; });
+  const got = isLocal(p.target) ? (HOSTED ? Promise.reject() : api("/api/branches?path=" + encodeURIComponent(p.target)))
+    : api("/api/remote-branches?target=" + encodeURIComponent(p.target));
+  got.then((d) => { if (hereFor !== p.source) return;
+    BR.items = branchItems(p, d);
+    const shown = BR.items.find((it) => it.run && it.run.id === CURRENT_RUN) || BR.items.find((it) => it.tag === "main") || BR.items[0];
+    BR.value = shown ? shown.value : null; brSync(); })
+    .catch(() => { if (hereFor === p.source) $("#br-tag").innerHTML = `<span class="brtag">branches could not be read</span>`; });
 }
-function hereLabel() {  // Re-assess when the choice is the branch on screen, else say that another branch will be assessed
-  const sel = $("#here-ref"), btn = $("#here-btn"); if (btn.classList.contains("busy")) return;
-  btn.textContent = sel.hidden || sel.value === sel.dataset.shown ? "Re-assess" : "Assess this branch";
+function brButton(name, item, loading) {
+  $("#br-name").textContent = name;
+  $("#br-tag").innerHTML = loading ? `<span class="brtag">loading…</span>` : item && !item.run ? `<span class="brtag none">not assessed</span>`
+    : item && item.tag && item.tag !== "main" ? `<span class="brtag">${esc(item.tag)}</span>` : "";
 }
-if (MODE === "app") $("#here-ref").onchange = hereLabel;
+function brSync() {  // the button and Re-assess follow the chosen branch
+  const it = BR.items.find((x) => x.value === BR.value);
+  if (it) brButton(it.name, it, false);
+  if (!$("#here-btn").classList.contains("busy")) $("#here-btn").textContent = it && !it.run ? "Assess" : "Re-assess";
+}
+function brList() {
+  const q = $("#br-find").value.trim().toLowerCase();
+  const rows = BR.items.filter((it) => !q || it.name.toLowerCase().includes(q)).slice(0, 200);
+  $("#br-list").innerHTML = rows.length ? rows.map((it) => `<div class="brrow ${it.value === BR.value ? "on" : ""}" role="option" data-v="${esc(it.value)}"
+      title="${esc(it.name)}${it.date ? ` · last commit ${it.date.slice(0, 10)}` : ""}${it.run ? ` · assessed ${fdatetime(it.run.generated_at)}` : ""}">
+      <span class="l"><span>${esc(it.name)}</span>${it.tag ? `<span class="brtag">${esc(it.tag)}</span>` : ""}</span>
+      <span class="sc ${it.run ? "" : "no"}">${it.run ? fmt(it.run.score) : "not assessed"}</span>
+      <span class="age">${it.date ? esc(ago(it.date).split(" · ")[0]) : ""}</span></div>`).join("")
+    : `<div class="muted" style="padding:6px 8px">${BR.items.length ? "No branch matches." : "Loading branches…"}</div>`;
+  $("#br-list").querySelectorAll(".brrow").forEach((row) => row.onclick = () => brPick(row.dataset.v));
+}
+function brPick(v) {  // show the chosen branch: its newest assessment, or that it has none
+  const it = BR.items.find((x) => x.value === v); $("#br-menu").classList.remove("on"); $("#br-btn").setAttribute("aria-expanded", "false");
+  if (!it) return; BR.value = v; brSync();
+  if (it.run) { NO_RUN = null; if (it.run.id === CURRENT_RUN && REPORT) return;
+    CURRENT_RUN = it.run.id; return api(`/api/runs/${encodeURIComponent(it.run.id)}`).then((rep) => { if (CURRENT_RUN !== it.run.id) return; REPORT = rep; render(); }); }
+  REPORT = null; CURRENT_RUN = null; NO_RUN = it; render();
+}
+function showNoRun() {
+  context();
+  for (const v of VIEWS) $("#v-" + v).classList.toggle("on", v === "empty");
+  $("#cap-bar").classList.add("hidden");
+  $("#empty").innerHTML = `<div class="noruns"><h2>${esc(NO_RUN.name)} has no assessment yet</h2>
+    ${NO_RUN.date ? `Its last commit: ${esc(ago(NO_RUN.date))}. ` : ""}Assess it to see where this branch stands.
+    <div style="margin-top:14px"><button class="icon-btn pri" type="button" id="norun-go">Assess ${esc(NO_RUN.name)}</button></div></div>`;
+  $("#norun-go").onclick = () => $("#here-btn").click();
+}
+if (MODE === "app") {
+  $("#br-btn").onclick = (e) => { e.stopPropagation(); const on = !$("#br-menu").classList.contains("on");
+    $("#br-menu").classList.toggle("on", on); $("#br-btn").setAttribute("aria-expanded", on);
+    if (on) { $("#br-find").value = ""; brList(); $("#br-find").hidden = BR.items.length < 10; if (BR.items.length >= 10) $("#br-find").focus(); } };
+  $("#br-find").addEventListener("input", brList);
+  document.addEventListener("click", (e) => { if (!$("#brsel").contains(e.target)) { $("#br-menu").classList.remove("on"); $("#br-btn").setAttribute("aria-expanded", "false"); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#br-menu").classList.remove("on"); });
+}
 let hereTimer = null;
 function hereBusy(label, msgs, t0) {  // the button itself shows that an assessment runs: spinner, step, seconds
   const btn = $("#here-btn"), step = STEPS[Math.min(stepOf(msgs.at(-1)), STEPS.length - 1)];
-  btn.classList.add("busy"); btn.disabled = true; $("#here-ref").disabled = true;
+  btn.classList.add("busy"); btn.disabled = true; $("#br-btn").disabled = true;
   btn.innerHTML = `<span class="spin"></span>Assessing ${esc(label)} · ${esc(step.toLowerCase())} · ${Math.round((Date.now() - t0) / 1000)}s`;
 }
-function hereIdle() { clearInterval(hereTimer); const btn = $("#here-btn"); btn.classList.remove("busy"); btn.disabled = false; $("#here-ref").disabled = false; hereLabel(); }
+function hereIdle() { clearInterval(hereTimer); const btn = $("#here-btn"); btn.classList.remove("busy"); btn.disabled = false; $("#br-btn").disabled = false; brSync(); }
 if (MODE === "app") $("#here-btn").onclick = () => { if (!current || scanning) return;
-  const sel = $("#here-ref"), opt = sel.hidden ? null : sel.selectedOptions[0];
-  startScan(current.target, null, opt ? opt.value : null, opt ? opt.textContent.split(" · ")[0] : "the main branch"); };
+  const it = BR.items.find((x) => x.value === BR.value);
+  startScan(current.target, null, it ? it.value : null, it ? it.name : "the main branch"); };
 function validate() {
   const t = $("#target").value.trim(), h = $("#hint"); $("#scan-btn").disabled = scanning || !looksValid(t); h.className = "hint";
   if (looksValid(t)) loadRefs(t); else { $("#scan-ref").hidden = true; refFor = null; }

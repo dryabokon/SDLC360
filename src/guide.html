@@ -160,13 +160,16 @@ Files: &lt;path:line&gt;, &lt;path:line&gt;</pre>
         <!-- the cloud, above -->
         <rect class="zone c" x="16" y="12" width="728" height="154" rx="16"/>
         <rect class="sys" x="140" y="30" width="490" height="120" rx="12"/>
-        <text class="syst" x="160" y="57" style="font-size:15px">SDLC 360°</text>
-        <text class="sysi" x="160" y="75">assesses what is pushed, in an isolated copy of the repository</text>
-        <rect class="chip" x="160" y="88" width="122" height="26" rx="6"/><text class="chipt" x="221" y="105" text-anchor="middle">verdicts + evidence</text>
-        <rect class="chip" x="288" y="88" width="112" height="26" rx="6"/><text class="chipt" x="344" y="105" text-anchor="middle">what to fix first</text>
-        <rect class="chip" x="406" y="88" width="88" height="26" rx="6"/><text class="chipt" x="450" y="105" text-anchor="middle">every branch</text>
-        <rect class="chip" x="500" y="88" width="112" height="26" rx="6"/><text class="chipt" x="556" y="105" text-anchor="middle">sdlc.pyz scanner</text>
-        <text class="sysi" x="160" y="134" style="fill:var(--a2-meta);font-weight:600">no AI model: fixed checks of files and git history, the same result every time</text>
+        <text class="syst" x="160" y="58" style="font-size:15px">SDLC 360°</text>
+        <text class="sysi" x="160" y="76">Engineering maturity of every repository, branch by branch</text>
+        <path d="M160 92H610" style="stroke:var(--line)" stroke-width="1"/>
+        <path d="M320 104V136M478 104V136" style="stroke:var(--line)" stroke-width="1"/>
+        <text class="feat" x="160" y="116">Verdicts with evidence</text>
+        <text class="sysi" x="160" y="133">nine aspects, about 70 checks</text>
+        <text class="feat" x="336" y="116">What to fix first</text>
+        <text class="sysi" x="336" y="133">for every pushed branch</text>
+        <text class="feat" x="494" y="116" style="fill:var(--a2-meta)">Deterministic</text>
+        <text class="sysi" x="494" y="133">rule-based, isolated, no AI</text>
 
         <!-- you look at SDLC 360 (step 2) -->
         <path class="lk ink" d="M52 444V112a16 16 0 0 1 16-16H136" marker-end="url(#a2-m-ink)"/>
@@ -186,13 +189,12 @@ Files: &lt;path:line&gt;, &lt;path:line&gt;</pre>
           <rect x="0" y="0" width="22" height="18" rx="3"/><path d="M0 5.5H22"/>
           <g style="fill:var(--a2-meta);stroke:none"><circle cx="3.5" cy="2.8" r="1"/><circle cx="6.8" cy="2.8" r="1"/><circle cx="10.1" cy="2.8" r="1"/></g>
         </g>
-        <text class="up" x="496" y="222" text-anchor="end">via your Chrome (Claude in Chrome)</text>
-        <text class="sb" x="496" y="238" text-anchor="end">downloads sdlc.pyz, reads the findings</text>
-        <text class="never" x="496" y="258" text-anchor="end">runs sdlc.pyz here with Python, sends nothing</text>
+        <text class="up" x="496" y="230" text-anchor="end">Claude in Chrome</text>
+        <text class="sb" x="496" y="246" text-anchor="end">fetches the scanner, runs it locally</text>
 
         <!-- the code reaches the cloud by git push; SDLC 360 assesses it there -->
         <path class="lk ink" d="M690 446V114a16 16 0 0 0-16-16H634" marker-end="url(#a2-m-ink)"/>
-        <text class="up" x="680" y="226" text-anchor="end">git push</text>
+        <text class="up" x="680" y="234" text-anchor="end">git push</text>
 
 
         <use href="#a2-user" x="28" y="446" width="48" height="48"/>
