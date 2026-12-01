@@ -403,9 +403,13 @@ class Repo:
     # ---------- file index ----------
     @cached_property
     def tracked(self) -> list[str]:
+        """The files git would commit: tracked ones still on disk plus new ones it does not ignore. A working copy is
+        judged like a clone of its commit with the uncommitted changes on top; a git-ignored file (.env, a build output,
+        local notes) never counts, so a pushed branch scores the same locally and in the cloud."""
         if self.is_git:
-            out = run_git(self.root, "ls-files", "-z", check=False)
-            files = [f for f in out.split("\0") if f]
+            out = run_git(self.root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", check=False)
+            gone = set(run_git(self.root, "ls-files", "-z", "--deleted", check=False).split("\0"))
+            files = {f for f in out.split("\0") if f and not f.endswith("/") and f not in gone}  # "x/": a nested repository
             if files:
                 return sorted(files)
         return self.on_disk
@@ -458,8 +462,14 @@ class Repo:
         pats = [p.lower() for p in patterns]
         return sorted(d for d in self.dirs if any(fnmatch.fnmatchcase(d, p) or fnmatch.fnmatchcase(d.rsplit("/", 1)[-1], p) for p in pats))
 
+    @cached_property
+    def _file_set(self) -> set[str]:
+        return set(self.files)
+
     def exists(self, rel: str) -> bool:
-        return (self.root / rel).exists()
+        """A file or folder of the file index (in git: tracked or new and not ignored), never a git-ignored one."""
+        rel = rel.replace("\\", "/").strip("/")
+        return rel in self._file_set or rel.lower() in self.dirs
 
     @cached_property
     def symlinks(self) -> set[str]:

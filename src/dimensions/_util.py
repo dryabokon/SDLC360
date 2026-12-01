@@ -61,7 +61,7 @@ def resolve_refs(repo: Repo, md_file: str) -> tuple[list[str], list[str]]:
             refs.add(cand)
     found: list[str] = []
     broken = []
-    all_files = set(repo.files) | set(repo.on_disk) if repo.is_git else set(repo.files)
+    all_files = set(repo.files)  # in git: tracked or new and not ignored, the same files a clone of the push would have
     all_dirs = repo.dirs
     for r in refs:
         r_clean = r.rstrip("/")
@@ -69,7 +69,7 @@ def resolve_refs(repo: Repo, md_file: str) -> tuple[list[str], list[str]]:
         hit = None
         for c in candidates:
             c = normalize_path(c)
-            if c and (c in all_files or c.lower() in all_dirs or (repo.root / c).exists()):
+            if c and (c in all_files or c.lower() in all_dirs):
                 hit = c
                 break
         if hit is None and "/" in r_clean and not r_clean.startswith("."):

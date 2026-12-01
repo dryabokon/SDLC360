@@ -51,7 +51,9 @@ applies to the local ones. The scan reads a throw-away `git clone --shared` at t
 are never touched, and nothing is fetched. The report header names the branch and the commit. It also warns when the
 folder last fetched more than 7 days ago (`git fetch` in the folder brings the newest commits). That is the CLI's default.
 The app's default is the other way round: **Re-assess**, next to the project name, reads the folder as it is on disk
-(the checked-out branch with uncommitted changes, what the developer and the agent work on); the list beside it picks
+(the checked-out branch with uncommitted changes, what the developer and the agent work on); it counts the files git
+would commit, tracked or new and not ignored, so a git-ignored file on disk (`.env`, a build, local notes) never makes
+a check pass that the pushed branch fails. The list beside it picks
 the main branch or another one. The Assess form offers the same list, on disk first.
 
 **Steps for the platform the project lives on.** Recommendations name GitHub, GitLab or Azure DevOps settings and files,

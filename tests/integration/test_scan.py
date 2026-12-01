@@ -247,7 +247,9 @@ def test_a_local_folder_is_assessed_at_its_default_branch_not_its_working_copy(m
     assert rep["repo"]["head"]["branch"] == "main" and rep["repo"]["source_files"] == 1  # app.py only
     assert _report_of(run_scan(str(root), ref="feature", **kw))["repo"]["source_files"] == 2
     wc = _report_of(run_scan(str(root), ref="working-copy", **kw))
-    assert wc["repo"]["ref"]["kind"] == "working-copy" and wc["repo"]["source_files"] == 2  # the current branch; untracked files are not counted
+    assert (
+        wc["repo"]["ref"]["kind"] == "working-copy" and wc["repo"]["source_files"] == 3
+    )  # the current branch and draft.py: new files git does not ignore count
     assert wc["repo"]["ref"]["uncommitted"] == 1  # draft.py: the header says the run read uncommitted changes
     runs = list_projects(tmp_path / "runs")[0]["runs"]  # newest first: working copy, feature, main
     assert [(r["branch"], r["on_disk"]) for r in runs] == [("feature", True), ("feature", False), ("main", False)]

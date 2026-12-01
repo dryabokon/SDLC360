@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The working copy is judged on the files git would commit**: tracked ones still on disk plus new ones not ignored.
+  A git-ignored file on disk no longer passes a check or resolves a link in a document, and a tracked file deleted on
+  disk no longer counts, so a local run of a branch agrees with the cloud's run of it once pushed.
 - **A project can be deleted** from the project list (Delete, then Delete? to confirm): every run of it goes.
 - **Branches show how fresh they are**: Re-assess and the add box list the branches of a repository by URL newest
   first, each with the age and date of its last commit (a commits-only bare copy in the cache, refreshed on each

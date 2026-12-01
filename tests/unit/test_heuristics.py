@@ -31,6 +31,23 @@ def test_secret_in_tests_is_marked_as_test(make_repo):
     assert [f["in_test"] for f in scan_secrets(repo)] == [True]
 
 
+def test_working_copy_counts_what_git_would_commit(make_repo):
+    """A working copy is judged on the files git would commit: a git-ignored file on disk does not exist for the
+    scanner (the cloud's clone never has it), a new file not yet committed does, a tracked file deleted on disk does not."""
+    root = make_repo({".gitignore": "build/\nlocal.md\n", "README.md": "`build/out.txt` `docs/new.md` `docs/old.md`\n", "docs/old.md": "o"})
+    (root / "build").mkdir()
+    (root / "build" / "out.txt").write_text("x", encoding="utf-8")
+    (root / "local.md").write_text("notes", encoding="utf-8")
+    (root / "docs" / "new.md").write_text("n", encoding="utf-8")
+    (root / "docs" / "old.md").unlink()
+    repo = Repo(root)
+    assert repo.files == [".gitignore", "README.md", "docs/new.md"]
+    assert repo.exists("docs/new.md") and repo.exists("docs")
+    assert not repo.exists("local.md") and not repo.exists("build/out.txt") and not repo.exists("build")
+    assert not repo.exists("docs/old.md")
+    assert broken_refs(repo, "README.md") == (3, ["build/out.txt", "docs/old.md"])
+
+
 def test_broken_refs_skip_urls_absolute_and_package_relative(make_repo):
     repo = Repo(
         make_repo(

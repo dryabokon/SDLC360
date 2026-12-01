@@ -64,7 +64,8 @@ Then: fix the most important finding</pre>
           SHA-256 with <code>__BASE__/sdlc.pyz.sha256</code> (open that in Chrome too).</li>
         <li><b>Assess</b> at the top of the repository:
           <pre class="prompt-text">python "${TMPDIR:-/tmp}/sdlc.pyz" scan . --ref working-copy --no-history</pre>
-          The folder as it is on disk, your branch and uncommitted changes included. Fixed checks of files and git
+          Your branch with its uncommitted changes, counting only files git would commit (git-ignored ones never
+          count), so after a push the cloud finds the same. Fixed checks of files and git
           history: no AI model, no network. It writes nothing into the repository; its last line is the run folder.
           It needs Python 3.12+ and git.</li>
         <li><b>Its findings</b>: <code>python sdlc.pyz handoff &lt;run folder&gt; --list</code>, in the order to fix

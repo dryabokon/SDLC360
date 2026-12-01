@@ -21,7 +21,7 @@ Read `README.md` first, then `docs/architecture.md`.
 - scan: `python sdlc.py scan <url|owner/repo|path> [--no-history] [--ref <branch>|working-copy] [--forge github|gitlab|azure]`;
   the CLI assesses a local folder, and a repository by URL, at its main branch (develop if there is one, else the newest of origin/HEAD, main, master) from a
   throw-away shared clone; the app's Re-assess (next to the project name) defaults to the folder as it is on disk
-  (`working-copy`), its list picks main or another branch. `/api/findings?repo=&branch=` gives an agent its branch's run
+  (`working-copy`: the files git would commit, tracked or new and not ignored), its list picks main or another branch. `/api/findings?repo=&branch=` gives an agent its branch's run
 - the scanner in one file: the app serves `/sdlc.pyz` (`src/pack.py`, built from this checkout); on a person's machine
   `python sdlc.pyz scan . --ref working-copy` and `handoff` assess there, for that person's agent only. The hosted app
   shows only what is pushed, assessed by itself from the repository (Re-assess); there is no way to send it a local run
