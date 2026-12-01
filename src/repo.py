@@ -109,11 +109,17 @@ GITHUB_RE = re.compile(r"^(?:https?://github\.com/|git@github\.com:)?([\w.-]+)/(
 
 
 def hosted_match(target: str) -> tuple[str, str] | None:
-    """(host, group/.../repo) for https://<host>/<group>/.../<repo> on one of hosting.git_hosts(), else None."""
-    m = re.match(r"^(?:https?://)?([\w.-]+)/((?:[\w.-]+/)+[\w.-]+?)(?:\.git)?/?$", target)
+    """(host, group/.../repo) for https://<host>/<group>/.../<repo> on one of hosting.git_hosts(), else None.
+    The user name Azure DevOps puts in its clone URLs (https://org@dev.azure.com/...) is dropped."""
+    m = re.match(r"^(?:https?://)?(?:[\w.-]+@)?([\w.-]+)/((?:[\w.-]+/)+[\w.-]+?)(?:\.git)?/?$", target)
     if m and m.group(1).lower() in hosting.git_hosts() and ".." not in m.group(2):
         return m.group(1).lower(), m.group(2)
     return None
+
+
+def clone_url(host: str, path: str) -> str:
+    """Azure DevOps (…/_git/<repo>) refuses a `.git` suffix: TF401019, no such repository. Other hosts take one."""
+    return f"https://{host}/{path}" + ("" if "/_git/" in f"/{path}" else ".git")
 
 
 def run_git(cwd: Path, *args: str, check: bool = True, env: dict[str, str] | None = None) -> str:
@@ -231,6 +237,37 @@ def fetched_at(root: Path, ref: str | None = None) -> datetime | None:
     return datetime.fromtimestamp(max(times), UTC) if times else None
 
 
+def remote_branches(target: str, limit: int = 200) -> dict:
+    """The branches of a repository given by URL (GitHub or SDLC360_GIT_HOSTS), as the server has them now: one
+    `git ls-remote`, nothing cloned. Names are origin/<branch>, what a scan of our clone checks out; the remote's
+    default branch first. ValueError when the target is not such a repository or the host refuses."""
+    hosted = hosted_match(target.strip().strip('"'))
+    if hosted:
+        url, env = clone_url(*hosted), hosting.git_auth_env(hosted[0])
+    else:
+        m = GITHUB_RE.match(target.strip())
+        if not m or re.match(r"^[A-Za-z]:", target) or check_target(target)["kind"] != "github":
+            raise ValueError("not a repository URL")
+        url, env = f"https://github.com/{m.group(1)}/{m.group(2)}.git", {"GIT_TERMINAL_PROMPT": "0"}
+    try:
+        res = subprocess.run(
+            ["git", "ls-remote", "--symref", url, "HEAD", "refs/heads/*"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, **env}, timeout=60,
+        )  # fmt: skip
+    except subprocess.TimeoutExpired:
+        raise ValueError("the host did not answer in time") from None
+    if res.returncode != 0:
+        raise ValueError("the repository's branches could not be read")
+    default, names = None, []
+    for line in res.stdout.splitlines():
+        if line.startswith("ref: refs/heads/") and line.endswith("\tHEAD"):
+            default = "origin/" + line[len("ref: refs/heads/") : -len("\tHEAD")]
+        elif "\trefs/heads/" in line:
+            names.append("origin/" + line.split("\trefs/heads/", 1)[1])
+    names.sort(key=lambda n: (n != default, n.lower()))
+    return {"default": default, "why": "the remote's default branch", "branches": [{"name": n} for n in names[:limit]]}
+
+
 def checkout_ref(root: Path, ref: str, dest: Path) -> str:
     """A throw-away copy of a local folder at `ref`, made with `clone --shared` so nothing is written into the folder's own
     .git. Returns the commit. ValueError when the folder has no such branch, tag or commit."""
@@ -256,7 +293,7 @@ def resolve_target(target: str, cache_dir: Path, ref: str | None = None, refresh
             if refresh or ref:
                 refresh_clone(dest, ref, env)
         else:
-            run_git(cache_dir, "clone", "--quiet", "--filter=blob:none", f"https://{host}/{path}.git", dest.name, env=env)
+            run_git(cache_dir, "clone", "--quiet", "--filter=blob:none", clone_url(host, path), dest.name, env=env)
             if ref:
                 run_git(dest, "checkout", "--quiet", ref)
         return dest, f"{host}/{path}"

@@ -1,6 +1,7 @@
 """Hosted mode (SDLC360_CLOUD=1) and repositories on hosts besides GitHub (SDLC360_GIT_HOSTS)."""
 
 import base64
+import subprocess
 import threading
 import urllib.error
 import urllib.request
@@ -10,7 +11,7 @@ import pytest
 
 from src import hosting
 from src.render import render_app
-from src.repo import check_target, hosted_match
+from src.repo import check_target, clone_url, hosted_match, remote_branches
 from src.serve import IAP_USER, hosted_request, make_handler
 
 HOST = "https://git.example.org/team/tools/sdlc360"
@@ -35,6 +36,37 @@ def test_hosted_forms(t):
 @pytest.mark.parametrize("t", ["https://gitlab.example.com/a/b", "https://git.example.org/onlyone", "https://git.example.org/a/../b"])
 def test_hosted_rejects_unknown_host_and_odd_paths(t):
     assert hosted_match(t) is None
+
+
+def test_azure_devops_urls(monkeypatch):
+    monkeypatch.setenv("SDLC360_GIT_HOSTS", "dev.azure.com")
+    want = ("dev.azure.com", "org/Proj/_git/app")
+    assert hosted_match("https://dev.azure.com/org/Proj/_git/app") == want
+    assert hosted_match("https://org@dev.azure.com/org/Proj/_git/app") == want  # the clone URL Azure DevOps shows
+    assert clone_url(*want) == "https://dev.azure.com/org/Proj/_git/app"  # no .git: Azure answers TF401019
+    assert clone_url("git.example.org", "team/r") == "https://git.example.org/team/r.git"
+
+
+def test_remote_branches_default_first_token_only_to_its_host(monkeypatch):
+    monkeypatch.setenv("SDLC360_GIT_HOSTS", "dev.azure.com")
+    monkeypatch.setenv("SDLC360_GIT_TOKEN", "t" * 8)
+    seen = {}
+    out = "ref: refs/heads/develop\tHEAD\nabc\tHEAD\nabc\trefs/heads/main\nabc\trefs/heads/develop\nabc\trefs/heads/feature/x\n"
+
+    def fake_run(cmd, **kw):
+        seen.update(cmd=cmd, env=kw["env"])
+        return subprocess.CompletedProcess(cmd, 0, out, "")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    d = remote_branches("https://dev.azure.com/org/Proj/_git/app")
+    assert d["default"] == "origin/develop"
+    assert [b["name"] for b in d["branches"]] == ["origin/develop", "origin/feature/x", "origin/main"]
+    assert "https://dev.azure.com/org/Proj/_git/app" in seen["cmd"]
+    assert seen["env"]["GIT_CONFIG_KEY_0"] == "http.https://dev.azure.com/.extraheader"
+    remote_branches("encode/httpx")
+    assert seen["env"].get("GIT_CONFIG_KEY_0") is None  # the token is never sent to GitHub
+    with pytest.raises(ValueError):
+        remote_branches("D:\\work\\repo")
 
 
 def test_hosts_come_from_the_environment(monkeypatch):

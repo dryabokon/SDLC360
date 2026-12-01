@@ -19,7 +19,7 @@ from .acceptance import criteria, method_for, reference_cards
 from .dimensions import DIMENSIONS
 from .hosting import is_remote
 from .render import render_app, render_guide
-from .repo import branches, check_target, default_ref, on_disk, resolve_target, run_git
+from .repo import branches, check_target, default_ref, on_disk, remote_branches, resolve_target, run_git
 from .runner import DEFAULT_CACHE, DEFAULT_RUNS, PROJECT_ROOT, RUN_ID_RE, list_projects, run_scan, self_version
 from .scanner import finalize
 
@@ -242,6 +242,12 @@ def make_handler(runs_dir: Path, cache_dir: Path):
                     name, why = default_ref(top)
                     return self._json({"default": name, "why": why, "branches": branches(top), "current": on_disk(top)})
                 except (ValueError, OSError, RuntimeError) as e:
+                    return self._json({"error": str(e)}, 400)
+            if path == "/api/remote-branches":  # a repository by URL: its branches on the host (ls-remote, no clone)
+                q = parse_qs(urlparse(self.path).query).get("target", [""])[0]
+                try:
+                    return self._json(remote_branches(q))
+                except (ValueError, OSError) as e:
                     return self._json({"error": str(e)}, 400)
             if path == "/api/fs":
                 q = parse_qs(urlparse(self.path).query).get("path", [""])[0]

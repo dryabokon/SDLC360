@@ -38,6 +38,11 @@ through `GIT_CONFIG_*` variables: it is not in a command line, an error message,
 sent to the hosts in `SDLC360_GIT_HOSTS` only. Use a token with `read_repository` only, ideally of a technical account:
 whoever can open the app can assess every repository that token can read.
 
+Azure DevOps: `SDLC360_GIT_HOSTS=dev.azure.com` and a personal access token with **Code (Read)** only as
+`SDLC360_GIT_TOKEN`. Paste `https://dev.azure.com/<org>/<project>/_git/<repo>` (the clone URL with `<org>@` works too).
+Re-assess lists the repository's branches on the host (`/api/remote-branches`, one `git ls-remote`, no clone); its
+default branch is preselected, so a gitflow project is assessed at `develop`.
+
 ## Claude Code efficiency without installing anything
 
 The hosted app cannot read anyone's `~/.claude/projects`, so the numbers come to it:

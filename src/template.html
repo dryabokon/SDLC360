@@ -1325,11 +1325,19 @@ const looksHosted = (t) => /^https?:\/\/[\w.-]+\/([\w.-]+\/)+[\w.-]+?(\.git)?\/?
 const looksValid = (t) => (isLocal(t) && !HOSTED) || looksHosted(t) || (/^(https?:\/\/github\.com\/)?[\w.-]+\/[\w.-]+?(\.git)?\/?$/.test(t));
 const hostedHint = () => `A repository URL on ${["GitHub", ...GIT_HOSTS].join(" or ")}.`;
 let scanning = false, refFor = null, refTimer = null;
-function loadRefs(t) {  // a local folder: offer its branches; the default one is preselected, nothing is fetched
-  const sel = $("#scan-ref"); if (HOSTED || !isLocal(t)) { sel.hidden = true; refFor = null; return; }
-  if (refFor === t) return; refFor = t; clearTimeout(refTimer);
-  refTimer = setTimeout(() => api("/api/branches?path=" + encodeURIComponent(t)).then((d) => { if (refFor !== t) return;
-    sel.innerHTML = refOptions(d); sel.hidden = false; }).catch(() => { sel.hidden = true; }), 300);
+function branchesOf(t) {  // a local folder: its branches, nothing fetched; a repository by URL: its branches on the host
+  return isLocal(t) ? (HOSTED ? Promise.reject() : api("/api/branches?path=" + encodeURIComponent(t)).then(refOptions))
+    : api("/api/remote-branches?target=" + encodeURIComponent(t)).then(remoteOptions);
+}
+function loadRefs(t) {  // the branches to choose from; the default one is preselected
+  const sel = $("#scan-ref"); if (refFor === t) return; refFor = t; clearTimeout(refTimer); sel.hidden = true;
+  refTimer = setTimeout(() => branchesOf(t).then((html) => { if (refFor !== t) return;
+    sel.innerHTML = html; sel.hidden = false; }).catch(() => { sel.hidden = true; }), 300);
+}
+function remoteOptions(d) {  // a repository by URL: its default branch first (value "": the scan takes the default itself)
+  const opt = (v, label) => `<option value="${esc(v)}">${esc(label)}</option>`, short = (n) => n.replace(/^origin\//, "");
+  return (d.default ? opt("", `${short(d.default)} · main branch`) : opt("", "main branch"))
+    + d.branches.filter((b) => b.name !== d.default).slice(0, 200).map((b) => opt(b.name, short(b.name))).join("");
 }
 function refOptions(d) {  // a local folder: what is on disk first (the default), then the main branch, then the other branches
   const opt = (v, label) => `<option value="${esc(v)}">${esc(label)}</option>`, c = d.current || {};
@@ -1341,9 +1349,9 @@ let hereFor = null;
 function fillHere(p) {  // next to the project name: what Re-assess reads; a local folder offers its branches, on disk first
   const sel = $("#here-ref"), btn = $("#here-btn"); hereFor = p.source; sel.hidden = true;
   btn.title = "Assess again at the latest commit of the main branch";
-  if (HOSTED || !isLocal(p.target)) return;
-  api("/api/branches?path=" + encodeURIComponent(p.target)).then((d) => { if (hereFor !== p.source) return;
-    sel.innerHTML = refOptions(d); sel.hidden = false; btn.title = "Assess what is chosen on the left; your folder is never changed"; }).catch(() => {});
+  if (!p.target) return;
+  branchesOf(p.target).then((html) => { if (hereFor !== p.source) return;
+    sel.innerHTML = html; sel.hidden = false; btn.title = isLocal(p.target) ? "Assess what is chosen on the left; your folder is never changed" : "Assess the latest commit of the branch chosen on the left"; }).catch(() => {});
 }
 if (MODE === "app") $("#here-btn").onclick = () => { if (!current || scanning) return;
   startScan(current.target, null, $("#here-ref").hidden ? null : $("#here-ref").value); };

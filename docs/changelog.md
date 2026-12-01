@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Azure DevOps repositories by URL**, hosted and local (`SDLC360_GIT_HOSTS=dev.azure.com`). The clone used to fail
+  with TF401019: Azure DevOps refuses a `.git` suffix, now left out for `…/_git/<repo>`; its `<org>@` clone URL is
+  accepted. Re-assess offers the branches of any repository given by URL (`/api/remote-branches`), not only of a
+  local folder; the default branch is preselected.
+
 - **Guide is a page of the app**, like Criteria: tabs For you, For the agent (steps, rules, every request, how to
   report a wrong finding), Architecture (a diagram only), and **Back to assessment**. A browser opening `/guide` goes
   to it (`/#guide`); an agent's `curl -s /guide` gets the text of the first two tabs alone (8 KB, no styles, no
