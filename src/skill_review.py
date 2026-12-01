@@ -125,8 +125,8 @@ def _when(iso: str) -> datetime:
 
 
 def _brief(c: dict) -> str:
-    s = c["subject"]
-    return f"{c['sha'][:8]} {c['date'][:10]} “{s if len(s) <= 70 else s[:67] + '…'}”"
+    """A commit as evidence: its id and day. Never its message: a run holds no text of the repository."""
+    return f"{c['sha'][:8]} {c['date'][:10]}"
 
 
 def _gone(ref: str, folder: str, commits: list[dict]) -> dict | None:

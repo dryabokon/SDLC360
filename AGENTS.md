@@ -61,6 +61,8 @@ Read `README.md` first, then `docs/architecture.md`.
 - You must not add runtime dependencies: stdlib only (`docs/design-decisions/01-standard-library-only.md`). Dev tools go in
   `requirements-dev.txt`, pinned with `==`.
 - You must never write into a scanned local repository: read files in place, use `git clone --shared` for history.
+- A run holds verdicts, paths and numbers, never text of the assessed repository: no line of a file, no commit
+  message (`tests/integration/test_no_repo_text.py`). The run is what may leave the user's machine.
 - A changed heuristic needs a test. A fixed false positive gets a regression test in `tests/unit/test_heuristics.py`.
 - Thresholds, scores and ranking are computed in Python. The template only renders them.
 - Scores are shown as verdicts with evidence. Do not add fractional weights to checks that are not in the checklist.

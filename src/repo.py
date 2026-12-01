@@ -517,12 +517,13 @@ class Repo:
     def head(self) -> dict:
         if not self.is_git:
             return {}
-        out = run_git(self.root, "log", "-1", "--format=%H%x1f%ct%x1f%s", check=False).strip()
+        # no commit message: a run holds no text of the repository (tests/integration/test_no_repo_text.py)
+        out = run_git(self.root, "log", "-1", "--format=%H%x1f%ct", check=False).strip()
         if not out:
             return {}
-        sha, ts, subj = out.split("\x1f", 2)
+        sha, ts = out.split("\x1f", 1)
         branch = run_git(self.root, "rev-parse", "--abbrev-ref", "HEAD", check=False).strip()
-        return {"sha": sha, "date": datetime.fromtimestamp(int(ts), UTC).isoformat(), "subject": subj, "branch": branch}
+        return {"sha": sha, "date": datetime.fromtimestamp(int(ts), UTC).isoformat(), "branch": branch}
 
     @cached_property
     def commit_count(self) -> int:

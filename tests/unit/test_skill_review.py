@@ -79,7 +79,8 @@ def test_broken_when_git_deleted_what_it_names(hist):
     hist.commit("drop the old deploy script", NOW - timedelta(days=10), rm=("src/deploy.py",))
     s = one(hist.verdicts())
     assert s["verdict"] == "broken"
-    assert "src/deploy.py" in s["why"][0] and "drop the old deploy script" in s["why"][0]
+    assert "src/deploy.py" in s["why"][0] and "gone in " in s["why"][0]
+    assert "drop the old deploy script" not in s["why"][0]  # the commit by id and day, never its message
 
 
 def test_a_path_the_repository_never_had_is_a_note_not_broken(hist):
