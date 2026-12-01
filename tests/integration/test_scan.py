@@ -248,11 +248,41 @@ def test_a_local_folder_is_assessed_at_its_default_branch_not_its_working_copy(m
     assert _report_of(run_scan(str(root), ref="feature", **kw))["repo"]["source_files"] == 2
     wc = _report_of(run_scan(str(root), ref="working-copy", **kw))
     assert wc["repo"]["ref"]["kind"] == "working-copy" and wc["repo"]["source_files"] == 2  # the current branch; untracked files are not counted
+    assert wc["repo"]["ref"]["uncommitted"] == 1  # draft.py: the header says the run read uncommitted changes
+    runs = list_projects(tmp_path / "runs")[0]["runs"]  # newest first: working copy, feature, main
+    assert [(r["branch"], r["on_disk"]) for r in runs] == [("feature", True), ("feature", False), ("main", False)]
     # the folder is as it was: same branch, same changes, no new refs
     assert subprocess.run(["git", "status", "--porcelain"], cwd=root, capture_output=True, text=True).stdout == status
     assert subprocess.run(["git", "for-each-ref"], cwd=root, capture_output=True, text=True).stdout == refs
     with pytest.raises(ValueError):
         run_scan(str(root), ref="no-such-branch", **kw)
+
+
+def test_findings_for_an_agent_come_from_the_run_of_its_branch(make_repo, tmp_path):
+    """A person who assessed main last must not hand the agent on its branch the findings of main."""
+    from tests.conftest import _git
+
+    root = make_repo({"app.py": "x = 1\n"}, name="mixed")
+    _git(root, "checkout", "-q", "-b", "feature")
+    kw = {"history_points": 0, "runs_dir": tmp_path / "runs", "cache_dir": tmp_path / "cache"}
+    mine = run_scan(str(root), ref="working-copy", **kw).name
+    main = run_scan(str(root), **kw).name  # the newest run reads main
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(tmp_path / "runs", tmp_path / "cache"))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{httpd.server_address[1]}/api/findings?repo=" + urllib.parse.quote(str(root))
+
+    def get(q: str) -> dict:
+        with urllib.request.urlopen(base + q, timeout=20) as r:
+            return json.loads(r.read())
+
+    try:
+        d = get("&branch=feature")
+        assert d["run"] == mine and d["branch"] == "feature" and d["on_disk"] is True and "note" not in d
+        assert get("&branch=main")["run"] == main and get("")["run"] == main
+        other = get("&branch=other")
+        assert other["run"] == main and "No run of branch other" in other["note"]
+    finally:
+        httpd.shutdown()
 
 
 def test_the_most_recently_updated_main_branch_wins_over_a_stale_origin_head(make_repo, tmp_path):
@@ -288,6 +318,7 @@ def test_branches_endpoint_offers_the_default_branch_first(make_repo, tmp_path):
         with urllib.request.urlopen(base + urllib.parse.quote(str(root)), timeout=20) as r:
             d = json.loads(r.read())
         assert d["default"] == "main" and {b["name"] for b in d["branches"]} == {"main", "feature"}
+        assert d["current"]["name"] == "main" and d["current"]["uncommitted"] == 0  # what is on disk: Re-assess's default
         with pytest.raises(urllib.error.HTTPError):
             urllib.request.urlopen(base + "owner/repo", timeout=20)  # only a local folder has branches to offer here
     finally:

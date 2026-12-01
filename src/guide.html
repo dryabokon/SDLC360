@@ -13,9 +13,9 @@ Then: fix hyg.lint</pre>
           Every finding of an assessment shows this line with its own id, under What to do.</li>
         <li><b>Wait for its answer</b>: a commit on a branch, or "this needs your decision", or "the finding is
           wrong" with the files.</li>
-        <li><b>Re-assess working copy</b> in the project list: it reads the folder as it is now, the checked-out
-          branch with uncommitted changes. Not plain <b>Re-assess</b>: that reads the main branch, where the change is
-          not yet.</li>
+        <li><b>Re-assess</b>, next to the project name. By default it reads the folder as it is on disk: the
+          checked-out branch with uncommitted changes, so the agent's change is seen. The list beside it picks the main
+          branch or another one instead.</li>
         <li><b>Tell the agent</b>: "re-assessed, compare". It finds the new run and says what closed and what
           regressed.</li>
       </ol>
@@ -45,16 +45,19 @@ Then: fix hyg.lint</pre>
       skills, code review, tests, code quality, CI/CD, security, LLM usage), each check Met, Partially met or Not met
       with evidence. It is a source you consult, read only. The person chooses the finding and re-assesses.</p>
       <ol class="guide-steps">
-        <li><b>Find your run</b> by your folder, as <code>git rev-parse --show-toplevel</code> prints it:
-          <code>curl -s "__BASE__/api/findings?repo=D:/path/to/repo"</code> (forward slashes; <code>/d/path</code>
-          works too). It returns the newest run: <code>run</code>, <code>commit</code>, <code>branch</code>,
-          <code>assessed_at</code> and the open <code>findings</code> in the order to fix them. On 404 try
+        <li><b>Find your run</b> by your folder, as <code>git rev-parse --show-toplevel</code> prints it, and your
+          branch, as <code>git branch --show-current</code> prints it:
+          <code>curl -s "__BASE__/api/findings?repo=D:/path/to/repo&amp;branch=&lt;branch&gt;"</code> (forward
+          slashes; <code>/d/path</code> works too). It returns the newest run of that branch: <code>run</code>,
+          <code>commit</code>, <code>branch</code>, <code>on_disk</code> (uncommitted changes were read),
+          <code>assessed_at</code> and the open <code>findings</code> in the order to fix them. If that branch has no
+          run yet, you get the newest run of another branch and a <code>note</code> saying so. On 404 try
           <code>repo=github.com/owner/repo</code>: a repository assessed by its URL is found by its URL, one assessed
           as a folder by its folder. Still 404: ask the person to assess it.</li>
         <li><b>Check the run against your HEAD</b>: <code>commit</code> and <code>branch</code> against
-          <code>git rev-parse HEAD</code> and your branch. A run usually reads the main branch; if you are on another
-          branch or ahead, judge the finding at your HEAD and say what differs. The person's <b>Re-assess working
-          copy</b> reads the checked-out branch with uncommitted changes.</li>
+          <code>git rev-parse HEAD</code> and your branch. If you are ahead of it or the run is of another branch,
+          judge the finding at your HEAD and say what differs. The person's <b>Re-assess</b> reads the folder as it is
+          on disk by default.</li>
         <li><b>Read the finding</b>: <code>curl -s "__BASE__/api/handoff?run=&lt;run&gt;&amp;id=&lt;finding&gt;"</code>.
           Its <code>prompt</code> holds Expected, Found, What to do, how SDLC 360° checks it, what it cannot see, and
           the steps.</li>
@@ -68,9 +71,9 @@ Then: fix hyg.lint</pre>
           (an empty file, a lint-only config for a formatter). That does not count; do the real thing and say where
           the check would pass without it. If What to do needs what another finding covers (CI for a check run in
           CI), say so and leave it to that finding.</li>
-        <li><b>Hand back</b>: what changed and the commit; ask the person to press <b>Re-assess working copy</b>.</li>
-        <li><b>Compare</b> when they say it is done: step 1 again gives the new run (its <code>branch</code> is
-          <code>working copy</code>), then
+        <li><b>Hand back</b>: what changed and the commit; ask the person to press <b>Re-assess</b>.</li>
+        <li><b>Compare</b> when they say it is done: step 1 again gives the new run (its <code>commit</code> is your
+          HEAD), then
           <code>curl -s "__BASE__/api/verify?before=&lt;your first run&gt;&amp;after=&lt;new run&gt;"</code>. Closed
           only if the finding is under <code>closed</code> and <code>regressed</code> is empty. If
           <code>same_scanner</code> is false, SDLC 360° itself changed between the runs: say so.</li>
@@ -101,9 +104,9 @@ Files: &lt;path:line&gt;, &lt;path:line&gt;</pre>
       <colgroup><col style="width:22%"><col style="width:38%"><col></colgroup>
       <thead><tr><th>Question</th><th>Request</th><th>Answer</th></tr></thead>
       <tbody>
-        <tr><td>What is open in my repository?</td><td><code>__BASE__/api/findings?repo=&lt;folder or URL&gt;</code></td>
-          <td><code>{run, source, commit, branch, assessed_at, findings: [{id, kind, title, status}]}</code> of the
-          newest run; <code>?run=&lt;run&gt;</code> for a given run.</td></tr>
+        <tr><td>What is open in my repository?</td><td><code>__BASE__/api/findings?repo=&lt;folder or URL&gt;&amp;branch=&lt;branch&gt;</code></td>
+          <td><code>{run, source, commit, branch, on_disk, uncommitted, assessed_at, findings: [{id, kind, title, status}]}</code>
+          of the newest run of the branch (<code>note</code> when there is none); <code>?run=&lt;run&gt;</code> for a given run.</td></tr>
         <tr><td>One finding in full</td><td><code>__BASE__/api/handoff?run=&lt;run&gt;&amp;id=&lt;finding&gt;</code></td>
           <td><code>{prompt}</code>: Expected, Found, What to do, how it is checked, what it cannot see, the steps.</td></tr>
         <tr><td>What changed between two runs?</td><td><code>__BASE__/api/verify?before=&lt;run&gt;&amp;after=&lt;run&gt;</code></td>
@@ -146,7 +149,7 @@ Files: &lt;path:line&gt;, &lt;path:line&gt;</pre>
       <circle class="num" cx="198" cy="104" r="9"/><text class="nt sm" x="198" y="108" text-anchor="middle">1</text>
       <text class="lb" x="212" y="108">Assess</text>
       <circle class="num" cx="198" cy="156" r="9"/><text class="nt sm" x="198" y="160" text-anchor="middle">5</text>
-      <text class="lb" x="212" y="160">Re-assess working copy</text>
+      <text class="lb" x="212" y="160">Re-assess (on disk)</text>
       <path class="ln acc" d="M740 118H614" marker-end="url(#arr-a)"/>
       <path class="ln acc" d="M740 140H614" marker-end="url(#arr-a)"/>
       <circle class="num" cx="640" cy="104" r="9"/><text class="nt sm" x="640" y="108" text-anchor="middle">3</text>
@@ -166,7 +169,7 @@ Files: &lt;path:line&gt;, &lt;path:line&gt;</pre>
       <text class="tt" x="840" y="256" text-anchor="middle">Your repository</text>
       <text class="st" x="840" y="282" text-anchor="middle">main branch</text>
       <text class="st" x="840" y="302" text-anchor="middle">the agent's branch</text>
-      <text class="st" x="840" y="322" text-anchor="middle">working copy</text>
+      <text class="st" x="840" y="322" text-anchor="middle">uncommitted changes</text>
       <path class="ln acc" d="M840 164V222" marker-end="url(#arr-a)"/>
       <circle class="num" cx="858" cy="193" r="9"/><text class="nt sm" x="858" y="197" text-anchor="middle">4</text>
       <text class="lb" x="872" y="197">fix, one commit</text>

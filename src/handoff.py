@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 
 from . import agent_usage, hosting
+from .runner import run_branch
 
 OPEN = ("fail", "partial")
 SKILL_FIRST = ("broken", "behind")  # a skill that sends the agent to files that are gone is worse than no skill: first
@@ -75,7 +76,9 @@ def open_findings(run_dir: Path) -> dict:
         "source": repo["source"],
         "assessed_at": report.get("generated_at"),
         "commit": head.get("sha"),
-        "branch": "working copy" if ref.get("kind") == "working-copy" else ref.get("name") or head.get("branch"),
+        "branch": run_branch(report),
+        "on_disk": ref.get("kind") == "working-copy",  # the folder as it was, uncommitted changes included
+        "uncommitted": ref.get("uncommitted"),
         "findings": findings(report, skill_verdicts(run_dir, report)),
     }
 

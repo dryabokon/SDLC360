@@ -21,7 +21,7 @@ from .profiles import STANDARD, defaults
 from .profiles import checklist as profile_checklist
 from .profiles import resolve as resolve_checklist
 from .render import render_html
-from .repo import STALE_FETCH_DAYS, WORKING_COPY, Repo, checkout_ref, default_ref, fetched_at, resolve_target, run_git
+from .repo import STALE_FETCH_DAYS, WORKING_COPY, Repo, checkout_ref, default_ref, fetched_at, on_disk, resolve_target, run_git
 from .scanner import finalize, scan
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -59,10 +59,11 @@ def pick_ref(root: Path, source: str, ref: str | None, tmp: Path) -> tuple[Path,
         return root, {"name": ref or branch, "kind": "given" if ref else "default", "why": "" if ref else "the remote's default branch"}
     current = run_git(root, "rev-parse", "--abbrev-ref", "HEAD", check=False).strip()
     if ref == WORKING_COPY:
-        return root, {"name": current, "kind": WORKING_COPY, "why": "the working copy as it is now, uncommitted changes included"}
+        why = "the folder as it is on disk, uncommitted changes included"
+        return root, {"name": current, "kind": WORKING_COPY, "why": why, "uncommitted": on_disk(root)["uncommitted"]}
     name, why = (ref, "chosen") if ref else default_ref(root)
     if name is None:
-        return root, {"name": current, "kind": WORKING_COPY, "why": why}
+        return root, {"name": current, "kind": WORKING_COPY, "why": why, "uncommitted": on_disk(root)["uncommitted"]}
     checkout_ref(root, name, tmp / "repo")
     info: dict = {"name": name, "kind": "given" if ref else "default", "why": why, "working_copy_branch": current}
     when = fetched_at(root, name)
@@ -263,6 +264,18 @@ def list_projects(runs_dir: Path = DEFAULT_RUNS) -> list[dict]:
                 "grade": rep["overall"]["grade"],
                 "reviewed": bool(rep.get("review")),
                 "profile": ((rep.get("checklist") or {}).get("profile") or {}).get("id"),
+                "branch": run_branch(rep),
+                "on_disk": ((rep["repo"].get("ref") or {}).get("kind")) == WORKING_COPY,
             }
         )
     return sorted(projects.values(), key=lambda p: p["runs"][0]["generated_at"], reverse=True)
+
+
+def run_branch(report: dict) -> str | None:
+    """The branch a run assessed, as `git branch --show-current` names it in the folder: origin/main is main. None for a
+    detached commit."""
+    ref, head = report["repo"].get("ref") or {}, report["repo"].get("head") or {}
+    name = ref.get("name") or head.get("branch")
+    if not name or name == "HEAD":
+        return None
+    return name.split("/", 1)[1] if name.startswith("origin/") else name

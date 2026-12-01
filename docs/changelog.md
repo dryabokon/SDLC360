@@ -7,9 +7,14 @@
   to it (`/#guide`); an agent's `curl -s /guide` gets the text of the first two tabs alone (8 KB, no styles, no
   diagram). The line to tell Claude Code now says how to read it: `First read its guide with: curl -s .../guide`.
 
-- **Re-assess working copy** next to Re-assess in the project list (local folders): assesses the folder as it is
-  now, the checked-out branch and uncommitted changes included, so a coding agent's change shows. Re-assess reads the
-  main branch.
+- **Re-assess next to the project name**, with a list of what it reads. A local folder: by default the folder as it is
+  on disk (`sdlc360/improvements · on disk, 1 uncommitted`), or its main branch or another branch from the list (read
+  from a throw-away clone; the folder is never switched). A repository by URL: its main branch. The two buttons in the
+  project list (Re-assess, Re-assess working copy) are gone; each project there says which branch its last run read.
+  The Assess form also offers the folder as it is on disk first. The CLI keeps the main branch as its default.
+- **`/api/findings?repo=..&branch=..`**: the newest run of the agent's branch, not whichever run a person made last;
+  `note` when that branch has no run. It returns `branch` as git names it (`main`, not `origin/main`), `on_disk` and
+  `uncommitted`.
 
 - **Guide: one page for you and your coding agent** (`/guide`, **Guide** in the header). Plain HTML without script,
   so a browser and `curl` read the same text: what SDLC360 is, what to tell Claude Code in your project ("SDLC 360 runs

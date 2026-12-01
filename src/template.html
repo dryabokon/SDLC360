@@ -53,7 +53,7 @@ button,input{font:inherit;color:inherit}.muted{color:var(--muted)}.spacer{flex:1
 .panel.on{display:block}
 .panel h3{padding:6px 8px 4px}
 #proj-list{max-height:min(330px,40vh);overflow:auto}
-.proj{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 8px;border-radius:6px;cursor:pointer}
+.proj{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 8px;border-radius:6px;cursor:pointer}
 .proj:hover,.proj.on{background:var(--fill)}
 .proj .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .proj .d{color:var(--muted);font-size:11.5px}
@@ -279,6 +279,7 @@ select:focus,.txt:focus,.inl:focus{outline:2px solid var(--series-1);outline-off
 .onck{width:14px;height:14px;margin:2px 0 0;accent-color:var(--series-1);cursor:pointer;vertical-align:top}.onck:disabled{cursor:default;opacity:.5}
 #cap-tab td.on{text-align:center}
 .add form select{height:32px;max-width:150px}
+.here{display:inline-flex;align-items:center;gap:6px;flex:none}.here select{max-width:380px;background:var(--surface);font-size:12.5px}
 @media (max-width:1100px){.ov2{grid-template-columns:1fr}.pbar{flex-wrap:wrap}}
 .calbox{margin:0 0 12px;padding:8px 10px;border-radius:8px;background:var(--fill)}.calbox>.lbl{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600;margin-bottom:3px}
 .rulelnk{color:inherit;text-decoration:none}.rulelnk:hover{color:var(--series-1);text-decoration:underline}
@@ -347,7 +348,7 @@ body.guide{display:block;height:auto}
       <div class="add"><h3>Assess a project</h3>
         <form id="add-form"><input id="target" placeholder="https://github.com/owner/repo   or   D:\path\to\git-folder" autocomplete="off" spellcheck="false">
           <button class="icon-btn" type="button" id="browse-btn" title="Choose a local folder">Browse…</button>
-          <select id="scan-ref" hidden title="Which branch to assess: the default branch as the folder last fetched it, another branch, or the working copy as it is now"></select>
+          <select id="scan-ref" hidden title="What to assess: the folder as it is on disk (default), its main branch or another branch as the folder last fetched it"></select>
           <button class="icon-btn pri" type="submit" id="scan-btn" disabled>Assess</button></form>
         <div class="hint" id="hint">GitHub repository or a local folder that is a git repository.</div>
         <div id="progress"></div>
@@ -359,6 +360,8 @@ body.guide{display:block;height:auto}
       </div>
     </div>
   </div>
+  <span class="here" id="here" hidden><select id="here-ref" aria-label="What Re-assess reads"></select>
+    <button class="icon-btn" type="button" id="here-btn">Re-assess</button></span>
   <span class="ttl" id="page-name" hidden></span><span class="cmeta" id="proj-meta"></span>
   <span class="spacer"></span>
   <span class="pbar hidden" id="cap-bar"></span>
@@ -447,12 +450,12 @@ function context() {  // the second header row: the open project (a selector), o
   $("#crit-btn").classList.toggle("on", state.view === "capabilities"); $("#crit-btn").hidden = MODE !== "app";
   $("#guide-btn").classList.toggle("on", state.view === "guide"); $("#guide-btn").hidden = MODE !== "app";
   $("#crit-back").hidden = !page || !REPORT;
-  $("#picker").hidden = !!page; $("#page-name").hidden = !page;
+  $("#picker").hidden = !!page; $("#page-name").hidden = !page; $("#here").hidden = !!page || !REPORT || MODE !== "app";
   if (page) { $("#page-name").textContent = page[0]; $("#proj-meta").textContent = page[1]; return; }
   if (!REPORT) { $("#proj-name").textContent = MODE === "app" ? "Open a project" : "No project open"; $("#proj-meta").textContent = ""; return; }
   const r = REPORT.repo, h = r.head || {};
   $("#proj-name").textContent = r.source.replace(/^github\.com\//, "").replace(/^.*[\\/](?=[^\\/]+$)/, "");
-  const ref = r.ref || {}, at = ref.kind === "working-copy" ? `working copy of ${ref.name}` : ref.name || h.branch || "";
+  const ref = r.ref || {}, at = ref.kind === "working-copy" ? `${ref.name} on disk${ref.uncommitted ? ` (${ref.uncommitted} uncommitted)` : ""}` : ref.name || h.branch || "";
   $("#proj-meta").textContent = [srcKind(r.source), [at, h.sha ? "commit " + h.sha.slice(0, 8) : ""].filter(Boolean).join(" @ "),
     "assessed " + fdate(REPORT.generated_at), "criteria: " + profileName(REPORT)].filter(Boolean).join(" · ");
   $("#proj-meta").title = [ref.why ? `${ref.name}: ${ref.why}` : "", ref.stale ? `Branches ${ref.stale}.` : ""].filter(Boolean).join(" ");
@@ -1244,16 +1247,13 @@ function api(url, body) { return fetch(url, body ? { method: "POST", headers: { 
 function renderProjects() {
   $("#proj-list").innerHTML = PROJECTS.length ? PROJECTS.map((p, i) => { const r = p.runs[0];
     return `<div class="proj ${current && current.source === p.source ? "on" : ""}" data-i="${i}" title="Open ${esc(p.source)}">
-      <div style="min-width:0"><div class="n">${esc(isLocal(p.source) || p.source.startsWith("github.com/") ? p.name : p.name.split("/").pop())}</div><div class="d">${esc(isLocal(p.source) || p.source.startsWith("github.com/") ? srcKind(p.source) : p.source.split("/").slice(0, -1).join("/"))} · assessed ${fdate(r.generated_at)}</div></div>
-      <span style="display:flex;gap:6px">${isLocal(p.source) && !HOSTED ? `<button class="ghost" type="button" data-rescan-wc="${i}" title="Assess the folder as it is now, uncommitted changes and the checked-out branch included: what a coding agent just changed">Re-assess working copy</button>` : ""}
-      <button class="ghost" type="button" data-rescan="${i}" title="Assess again at the latest commit of the main branch">Re-assess</button></span><span class="s">${fmt(r.score)}</span></div>`; }).join("")
+      <div style="min-width:0"><div class="n">${esc(isLocal(p.source) || p.source.startsWith("github.com/") ? p.name : p.name.split("/").pop())}</div><div class="d">${esc(isLocal(p.source) || p.source.startsWith("github.com/") ? srcKind(p.source) : p.source.split("/").slice(0, -1).join("/"))} · ${r.branch ? esc(r.branch) + (r.on_disk ? " on disk" : "") + " · " : ""}assessed ${fdate(r.generated_at)}</div></div>
+      <span class="s">${fmt(r.score)}</span></div>`; }).join("")
     : `<div class="muted" style="padding:4px 8px 8px">Nothing assessed yet — add a project below.</div>`;
   $("#proj-list").querySelectorAll(".proj").forEach((row) => row.onclick = (e) => {
-    const p = PROJECTS[+row.dataset.i]; if (e.target.closest("[data-rescan]")) { e.stopPropagation(); startScan(p.target, p.runs[0].profile); return; }
-    if (e.target.closest("[data-rescan-wc]")) { e.stopPropagation(); startScan(p.target, p.runs[0].profile, "working-copy"); return; }
-    panel.classList.remove("on"); loadProject(p); });
+    panel.classList.remove("on"); loadProject(PROJECTS[+row.dataset.i]); });
 }
-function loadProject(p) { current = p; CURRENT_RUN = p.runs[0].id; store("sdlc360-project", p.source);
+function loadProject(p) { current = p; CURRENT_RUN = p.runs[0].id; store("sdlc360-project", p.source); if (MODE === "app") fillHere(p);
   return api(`/api/runs/${encodeURIComponent(p.runs[0].id)}`).then((rep) => { REPORT = rep; setProjectName(); renderProjects(); render(); }); }
 function refreshProjects() {
   return api("/api/projects").then((ps) => { PROJECTS = ps; renderProjects();
@@ -1271,12 +1271,24 @@ function loadRefs(t) {  // a local folder: offer its branches; the default one i
   const sel = $("#scan-ref"); if (HOSTED || !isLocal(t)) { sel.hidden = true; refFor = null; return; }
   if (refFor === t) return; refFor = t; clearTimeout(refTimer);
   refTimer = setTimeout(() => api("/api/branches?path=" + encodeURIComponent(t)).then((d) => { if (refFor !== t) return;
-    const opt = (v, label) => `<option value="${esc(v)}">${esc(label)}</option>`;
-    sel.innerHTML = (d.default ? opt("", `${d.default} (default)`) : opt("working-copy", "working copy (no main branch)"))
-      + d.branches.filter((b) => b.name !== d.default).slice(0, 60).map((b) => opt(b.name, `${b.name} · ${(b.date || "").slice(0, 10)}`)).join("")
-      + (d.default ? opt("working-copy", "working copy, as it is now") : "");
-    sel.title = d.why ? `Default: ${d.why}` : sel.title; sel.hidden = false; }).catch(() => { sel.hidden = true; }), 300);
+    sel.innerHTML = refOptions(d); sel.hidden = false; }).catch(() => { sel.hidden = true; }), 300);
 }
+function refOptions(d) {  // a local folder: what is on disk first (the default), then the main branch, then the other branches
+  const opt = (v, label) => `<option value="${esc(v)}">${esc(label)}</option>`, c = d.current || {};
+  const here = `${c.name || (c.sha ? "commit " + c.sha.slice(0, 8) : "the folder")} · on disk${c.uncommitted ? `, ${c.uncommitted} uncommitted` : ""}`;
+  return opt("working-copy", here) + (d.default ? opt(d.default, `${d.default} · main branch`) : "")
+    + d.branches.filter((b) => b.name !== d.default && b.name !== c.name).slice(0, 60).map((b) => opt(b.name, `${b.name} · ${(b.date || "").slice(0, 10)}`)).join("");
+}
+let hereFor = null;
+function fillHere(p) {  // next to the project name: what Re-assess reads; a local folder offers its branches, on disk first
+  const sel = $("#here-ref"), btn = $("#here-btn"); hereFor = p.source; sel.hidden = true;
+  btn.title = "Assess again at the latest commit of the main branch";
+  if (HOSTED || !isLocal(p.target)) return;
+  api("/api/branches?path=" + encodeURIComponent(p.target)).then((d) => { if (hereFor !== p.source) return;
+    sel.innerHTML = refOptions(d); sel.hidden = false; btn.title = "Assess what is chosen on the left; your folder is never changed"; }).catch(() => {});
+}
+if (MODE === "app") $("#here-btn").onclick = () => { if (!current || scanning) return;
+  startScan(current.target, null, $("#here-ref").hidden ? null : $("#here-ref").value); };
 function validate() {
   const t = $("#target").value.trim(), h = $("#hint"); $("#scan-btn").disabled = scanning || !looksValid(t); h.className = "hint";
   if (looksValid(t)) loadRefs(t); else { $("#scan-ref").hidden = true; refFor = null; }

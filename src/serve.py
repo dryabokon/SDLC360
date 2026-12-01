@@ -19,7 +19,7 @@ from .acceptance import criteria, method_for, reference_cards
 from .dimensions import DIMENSIONS
 from .hosting import is_remote
 from .render import render_app, render_guide
-from .repo import branches, check_target, default_ref, resolve_target, run_git
+from .repo import branches, check_target, default_ref, on_disk, resolve_target, run_git
 from .runner import DEFAULT_CACHE, DEFAULT_RUNS, PROJECT_ROOT, RUN_ID_RE, list_projects, run_scan
 from .scanner import finalize
 
@@ -227,7 +227,7 @@ def make_handler(runs_dir: Path, cache_dir: Path):
                         raise ValueError("not a local folder")
                     top = Path(run_git(Path(q), "rev-parse", "--show-toplevel").strip())
                     name, why = default_ref(top)
-                    return self._json({"default": name, "why": why, "branches": branches(top)})
+                    return self._json({"default": name, "why": why, "branches": branches(top), "current": on_disk(top)})
                 except (ValueError, OSError, RuntimeError) as e:
                     return self._json({"error": str(e)}, 400)
             if path == "/api/fs":
@@ -261,18 +261,24 @@ def make_handler(runs_dir: Path, cache_dir: Path):
                     return self._json({"error": f"{fid} is not an open finding of this run"}, 404)
             if path in ("/api/findings", "/api/verify"):  # for a coding agent: the open findings in order; before vs after
                 hq = parse_qs(urlparse(self.path).query)
-                repo = hq.get("repo", [""])[0]
+                repo, branch = hq.get("repo", [""])[0], hq.get("branch", [""])[0]
+                note = None
                 if path == "/api/findings" and repo and not hq.get("run"):  # by the agent's own folder or URL: its newest run
                     p = next((p for p in list_projects(runs_dir) if handoff.same_repo(p["source"], repo)), None)
                     if p is None:
                         return self._json({"error": f"{repo} has not been assessed; ask the person to assess it in the app"}, 404)
-                    hq["run"] = [p["runs"][0]["id"]]
+                    pick = next((r for r in p["runs"] if r["branch"] == branch), None) if branch else p["runs"][0]
+                    if pick is None:  # a person may have assessed another branch last: say so instead of mixing them up
+                        pick = p["runs"][0]
+                        of = pick["branch"] or "a detached commit"
+                        note = f"No run of branch {branch} yet; this is the newest run, of {of}. Ask the person to press Re-assess."
+                    hq["run"] = [pick["id"]]
                 names = [hq.get(k, [""])[0] for k in (("run",) if path == "/api/findings" else ("before", "after"))]
                 if not all(RUN_ID_RE.match(n) and (runs_dir / n / "report.json").is_file() for n in names):
                     return self._json({"error": "run not found"}, 404)
                 if path == "/api/verify":
                     return self._json(handoff.verify(runs_dir / names[0], runs_dir / names[1]))
-                return self._json(handoff.open_findings(runs_dir / names[0]))
+                return self._json(handoff.open_findings(runs_dir / names[0]) | ({"note": note} if note else {}))
             if path == "/api/agent":  # how a coding agent was used on the open project
                 run = parse_qs(urlparse(self.path).query).get("run", [""])[0]
                 f = runs_dir / run / "report.json"

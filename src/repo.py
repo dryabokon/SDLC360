@@ -202,6 +202,15 @@ def default_ref(root: Path) -> tuple[str | None, str]:
     return None, "no main branch: the working copy"
 
 
+def on_disk(root: Path) -> dict:
+    """What a local folder has checked out right now: branch (None when detached), commit and the number of changed or
+    untracked files. Read only: --no-optional-locks keeps git status from refreshing the folder's index."""
+    branch = run_git(root, "rev-parse", "--abbrev-ref", "HEAD", check=False).strip()
+    sha = run_git(root, "rev-parse", "--verify", "--quiet", "HEAD", check=False).strip()
+    status = run_git(root, "--no-optional-locks", "status", "--porcelain", check=False)
+    return {"name": None if branch in ("", "HEAD") else branch, "sha": sha or None, "uncommitted": len(status.splitlines())}
+
+
 def branches(root: Path, limit: int = 200) -> list[dict]:
     """The branches of a local folder, newest first, remote ones as last fetched: what the app offers to assess."""
     fmt = "--format=%(refname:short)%1f%(committerdate:iso-strict)"
