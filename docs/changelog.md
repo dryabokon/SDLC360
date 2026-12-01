@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **develop is the main branch whenever it exists**, for a local folder and for a repository by URL alike. A repository
+  by URL used to be assessed at its host's default branch: the cloud scored control-center-backend at a stale main
+  (12.8) while the folder on disk was scored at develop (69.7).
+
 - **A deployment can carry its organisation's mark**: `SDLC360_BRAND=<file.html>` for `deploy/gcp/site.sh` puts it at
   the left of the header. The file stays outside this repository (`src/brand.html` is git-ignored).
 

@@ -49,3 +49,40 @@ def test_refresh_takes_the_default_branch_not_the_first_by_name(make_repo, tmp_p
     assert head == "newest on main"
     refresh_clone(clone)  # and again, from detached
     assert (clone / "a.txt").read_text(encoding="utf-8") == "new\n"
+
+
+def test_refresh_takes_develop_when_the_hosts_default_main_is_stale(make_repo, tmp_path):
+    """Azure DevOps gitflow (control-center-backend): main is the host's default, untouched for months, all work on
+    develop. The cloud assessed main (12.8) while the same folder on disk was assessed at develop (69.7)."""
+    import subprocess
+
+    from src.repo import refresh_clone
+
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
+    origin = make_repo({"a.txt": "main\n"}, name="origin")
+    clone = tmp_path / "clone"
+    subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True)  # origin/HEAD -> main
+    subprocess.run([*git, "checkout", "-qb", "develop"], cwd=origin, check=True)
+    (origin / "a.txt").write_text("develop\n", encoding="utf-8")
+    subprocess.run([*git, "commit", "-qam", "work on develop", "--date=2099-01-01T00:00:00"], cwd=origin, check=True,
+                   env={**__import__("os").environ, "GIT_COMMITTER_DATE": "2099-01-01T00:00:00"})  # fmt: skip
+    subprocess.run([*git, "checkout", "-q", "main"], cwd=origin, check=True)  # the host still says main
+
+    refresh_clone(clone)
+    assert (clone / "a.txt").read_text(encoding="utf-8") == "develop\n"
+
+
+def test_develop_wins_even_when_main_got_a_later_release(make_repo, tmp_path):
+    """The team's rule: develop is the main branch whenever it exists, also right after a release merge to main."""
+    import os
+    import subprocess
+
+    from src.repo import default_ref
+
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
+    root = make_repo({"a.txt": "x\n"}, name="r")
+    subprocess.run([*git, "branch", "develop"], cwd=root, check=True)
+    (root / "a.txt").write_text("release\n", encoding="utf-8")
+    later = {**os.environ, "GIT_COMMITTER_DATE": "2099-01-01T00:00:00"}
+    subprocess.run([*git, "commit", "-qam", "release on main"], cwd=root, check=True, env=later)
+    assert default_ref(root)[0] == "develop"

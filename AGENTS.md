@@ -19,7 +19,7 @@ Read `README.md` first, then `docs/architecture.md`.
   with git's credentials, or the git-hosting skill with `GH_TOKEN` in `.env` (see `.env.example`):
   `python .claude/skills/git-hosting/scripts/githost.py git push origin <branch>`. The `gcp` skill shows and checks the hosted service.
 - scan: `python sdlc.py scan <url|owner/repo|path> [--no-history] [--ref <branch>|working-copy] [--forge github|gitlab|azure]`;
-  the CLI assesses a local folder at its main branch (the most recently updated of origin/HEAD, main, master, develop) from a
+  the CLI assesses a local folder, and a repository by URL, at its main branch (develop if there is one, else the newest of origin/HEAD, main, master) from a
   throw-away shared clone; the app's Re-assess (next to the project name) defaults to the folder as it is on disk
   (`working-copy`), its list picks main or another branch. `/api/findings?repo=&branch=` gives an agent its branch's run
 - the scanner in one file: the app serves `/sdlc.pyz` (`src/pack.py`, built from this checkout); on a person's machine

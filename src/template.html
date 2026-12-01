@@ -1335,10 +1335,9 @@ function loadRefs(t) {  // the branches to choose from; the default one is prese
   refTimer = setTimeout(() => branchesOf(t).then((html) => { if (refFor !== t) return;
     sel.innerHTML = html; sel.hidden = false; }).catch(() => { sel.hidden = true; }), 300);
 }
-function remoteOptions(d) {  // a repository by URL: its default branch first (value "": the scan takes the default itself)
+function remoteOptions(d) {  // a repository by URL: first its main branch, chosen by the scan (value ""), then every branch
   const opt = (v, label) => `<option value="${esc(v)}">${esc(label)}</option>`, short = (n) => n.replace(/^origin\//, "");
-  return (d.default ? opt("", `${short(d.default)} · main branch`) : opt("", "main branch"))
-    + d.branches.filter((b) => b.name !== d.default).slice(0, 200).map((b) => opt(b.name, short(b.name))).join("");
+  return opt("", "main branch (develop, else main or master)") + d.branches.slice(0, 200).map((b) => opt(b.name, short(b.name))).join("");
 }
 function refOptions(d) {  // a local folder: what is on disk first (the default), then the main branch, then the other branches
   const opt = (v, label) => `<option value="${esc(v)}">${esc(label)}</option>`, c = d.current || {};

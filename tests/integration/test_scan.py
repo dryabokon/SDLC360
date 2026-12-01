@@ -299,7 +299,7 @@ def test_the_most_recently_updated_main_branch_wins_over_a_stale_origin_head(mak
     subprocess.run([*GIT, "clone", "-q", str(upstream), "clone"], cwd=tmp_path, check=True, capture_output=True)
     clone = tmp_path / "clone"
     name, why = default_ref(clone)
-    assert name == "origin/develop" and "most recently updated remote main branch" in why
+    assert name == "origin/develop" and "develop" in why
     _git(clone, "remote", "set-head", "origin", "--delete")  # no origin/HEAD at all
     assert default_ref(clone)[0] == "origin/develop"
     rep = _report_of(run_scan(str(clone), history_points=0, runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache"))

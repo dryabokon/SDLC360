@@ -59,9 +59,11 @@ def write_outputs(run_dir: Path, report: dict) -> Path:
 def pick_ref(root: Path, source: str, ref: str | None, tmp: Path) -> tuple[Path, dict]:
     """What a scan reads, and the report's word on it. A local folder is assessed at its default branch as last fetched
     (or at `ref`), from a throw-away shared clone: its own files and .git are never touched. `working-copy`: as it is now."""
-    if is_remote(source):  # our clone, already at `ref` or at the remote's default branch
-        branch = run_git(root, "rev-parse", "--abbrev-ref", "HEAD", check=False).strip()
-        return root, {"name": ref or branch, "kind": "given" if ref else "default", "why": "" if ref else "the remote's default branch"}
+    if is_remote(source):  # our clone, already at `ref` or at its main branch (repo.to_main_branch)
+        if ref:
+            return root, {"name": ref, "kind": "given", "why": ""}
+        name, why = default_ref(root)
+        return root, {"name": name or run_git(root, "rev-parse", "--abbrev-ref", "HEAD", check=False).strip(), "kind": "default", "why": why}
     current = run_git(root, "rev-parse", "--abbrev-ref", "HEAD", check=False).strip()
     if ref == WORKING_COPY:
         why = "the folder as it is on disk, uncommitted changes included"

@@ -172,12 +172,28 @@ def refresh_clone(dest: Path, ref: str | None = None, env: dict | None = None) -
     `git fetch origin` alone writes every branch to FETCH_HEAD; on a detached clone none is marked for merge and
     `checkout FETCH_HEAD` took the first branch by name (an old release branch of rich from 2022).
     """
+    run_git(dest, "fetch", "--quiet", "--prune", "origin", env=env)
     if ref:
-        run_git(dest, "fetch", "--quiet", "origin", env=env)
         run_git(dest, "checkout", "--quiet", ref)
     else:
-        run_git(dest, "fetch", "--quiet", "origin", "HEAD", env=env)  # the default branch, whatever it is called
-        run_git(dest, "checkout", "--quiet", "--detach", "FETCH_HEAD")
+        to_main_branch(dest)
+
+
+def to_main_branch(dest: Path) -> None:
+    """Put our clone at the branch its project integrates into, by the rule of a local folder (default_ref): develop
+    when there is one, else the newest of origin/HEAD, main and master. The host's default branch alone misleads: a gitflow
+    project on Azure DevOps keeps main from March as the default while all work lands on develop."""
+    name, _ = default_ref(dest)
+    if name:
+        run_git(dest, "checkout", "--quiet", "--detach", name)
+
+
+def _checkout_new(dest: Path, ref: str | None) -> None:
+    """A fresh clone: at `ref`, else at its main branch."""
+    if ref:
+        run_git(dest, "checkout", "--quiet", ref)
+    else:
+        to_main_branch(dest)
 
 
 WORKING_COPY = "working-copy"  # --ref for a local folder: the files as they are now, uncommitted changes included
@@ -193,11 +209,15 @@ def _commit_time(root: Path, ref: str) -> int | None:
 
 
 def default_ref(root: Path) -> tuple[str | None, str]:
-    """The branch a local folder's project integrates into, as the folder last fetched it, and why that one: the most
-    recent of origin/HEAD, origin/main, origin/master and origin/develop. origin/HEAD alone misleads: it is set when the
+    """The branch a local folder's project integrates into, as the folder last fetched it, and why that one: develop
+    when there is one (the team's choice: gitflow, main only gets releases), else the most recent of origin/HEAD,
+    origin/main and origin/master. origin/HEAD alone misleads: it is set when the
     folder is cloned and never follows the server (a gitflow project on Azure DevOps: main from March, all work on
     develop; a folder cloned from a feature branch). Without remote branches, the same among the local ones. Read only."""
     head = run_git(root, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD", check=False).strip()
+    for dev, where in (("origin/develop", "remote"), ("develop", "local")):  # gitflow: develop is where the work is
+        if _commit_time(root, dev) is not None:
+            return dev, f"develop: the {where} branch the work goes into"
     for group, where in (((head, "origin/main", "origin/master", "origin/develop"), "remote"), (("main", "master", "develop"), "local")):
         found = {b: t for b in dict.fromkeys(x for x in group if x) if (t := _commit_time(root, b)) is not None}
         if found:
@@ -294,8 +314,7 @@ def resolve_target(target: str, cache_dir: Path, ref: str | None = None, refresh
                 refresh_clone(dest, ref, env)
         else:
             run_git(cache_dir, "clone", "--quiet", "--filter=blob:none", clone_url(host, path), dest.name, env=env)
-            if ref:
-                run_git(dest, "checkout", "--quiet", ref)
+            _checkout_new(dest, ref)
         return dest, f"{host}/{path}"
     if check_target(target)["kind"] == "local":
         top = Path(run_git(Path(target).expanduser(), "rev-parse", "--show-toplevel").strip()).resolve()
@@ -312,8 +331,7 @@ def resolve_target(target: str, cache_dir: Path, ref: str | None = None, refresh
             refresh_clone(dest, ref)
     else:
         run_git(cache_dir, "clone", "--quiet", "--filter=blob:none", url, dest.name)
-        if ref:
-            run_git(dest, "checkout", "--quiet", ref)
+        _checkout_new(dest, ref)
     return dest, f"github.com/{owner}/{name}"
 
 

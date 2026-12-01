@@ -43,8 +43,9 @@ the app, every open check and every broken, behind or idle skill has **Copy prom
 What an agent in your project can ask SDLC360, and what to tell it: the app's **Guide** (`/guide`, `src/guide.html`).
 
 **Which commit a local folder is assessed at.** Not the branch that happens to be checked out. A local folder is assessed
-at its main branch as it last fetched it: the most recently updated of `origin/HEAD`, `origin/main`, `origin/master` and
-`origin/develop`. `origin/HEAD` alone misleads, because it is set when the folder is cloned and never follows the
+at its main branch as it last fetched it: `origin/develop` when there is one, else the most recently updated of
+`origin/HEAD`, `origin/main` and `origin/master`. A repository given by URL is assessed by the same rule, whatever
+branch its host calls the default. `origin/HEAD` alone misleads, because it is set when the folder is cloned and never follows the
 server. A gitflow project has `main` from months ago and its work on `develop`. Without remote branches, the same rule
 applies to the local ones. The scan reads a throw-away `git clone --shared` at that commit, so the folder and its `.git`
 are never touched, and nothing is fetched. The report header names the branch and the commit. It also warns when the
