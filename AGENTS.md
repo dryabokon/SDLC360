@@ -54,7 +54,9 @@ Read `README.md` first, then `docs/architecture.md`.
   joined with `git log`, judged by rules shaped like scanner checks. `serve.py` also keeps Claude Code
   telemetry posted to `/v1/*` in `.cache/telemetry/`. Hosted, the numbers of sessions come from the browser
   (`parseSession` in the template must stay equal to `parse_session`: `tests/unit/test_agent_upload.py`) or from
-  `sdlc.py attach-sessions`, and are kept in the run (`agent_sessions.json`). Never keep text from a log.
+  `sdlc.py attach-sessions`, and are kept in the run (`agent_sessions.json`). They stay with the project: a new run
+  takes the sessions of the previous one (`carry`, from `run_scan`), and sessions sent again are added by id, never
+  put in place of the kept ones (`attach`): Claude Code deletes old logs. Never keep text from a log.
 - `src/skill_review.py`: one verdict per project skill (broken, behind, idle, up to date, procedure) from the files it names and
   their git history, refined by session numbers (`skills`, `skill_errors` of `parse_session`). Verdicts, not scores.
 - `src/runner.py`: one scan = one run folder; `src/serve.py`: local web app; `src/template.html`: the whole UI.
