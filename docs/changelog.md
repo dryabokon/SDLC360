@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Claude Code sessions stay with the project**: a new run of a repository assessed by URL keeps the sessions of
+  its previous run, joined with the commits as they are now, so Re-assess no longer empties the Claude Code
+  efficiency and Timeline tabs. Sessions sent again are added to the kept ones by id, not put in their place
+  (**Add newer sessions** in the tab's header; `attach-sessions` likewise): numbers of sessions whose logs Claude
+  Code has since deleted are not lost. A demo (`seed`) takes added sessions too and stays a demo.
 - **The working copy is judged on the files git would commit**: tracked ones still on disk plus new ones not ignored.
   A git-ignored file on disk no longer passes a check or resolves a link in a document, and a tracked file deleted on
   disk no longer counts, so a local run of a branch agrees with the cloud's run of it once pushed.

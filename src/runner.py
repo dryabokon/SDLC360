@@ -13,7 +13,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from . import __version__, skill_review
+from . import __version__, agent_usage, skill_review
 from .dimensions._util import forge as forge_of
 from .history import _force_remove, score_history, velocity
 from .hosting import is_remote, short_name
@@ -186,6 +186,12 @@ def run_scan(
         }
         (run_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
         write_outputs(run_dir, report)
+        if is_remote(source):  # the Claude Code sessions kept with the previous run stay with the project
+            try:
+                if agent_usage.carry(run_dir, source, root):
+                    log.info("kept the Claude Code sessions of the previous run")
+            except (RuntimeError, OSError) as e:  # the assessment itself is done: never lose it to this
+                log.warning("could not keep the Claude Code sessions of the previous run: %s", e)
         say("done")
         return run_dir
     except Exception as e:  # leave a trace instead of a silent half-written folder

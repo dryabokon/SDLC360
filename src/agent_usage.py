@@ -881,16 +881,43 @@ def clean_sessions(raw: object) -> list[dict]:
 
 def attach(run_dir: Path, sessions: list[dict], repo: Path, origin: str) -> dict:
     """Keep the numbers of the sessions in the run, with the commits and skills of the repository they are joined with
-    (so showing them later needs no clone). origin: "upload" (from a browser) or "seed" (by the maintainers)."""
+    (so showing them later needs no clone). origin: "upload" (from a browser) or "seed" (by the maintainers).
+    Sessions the run already keeps stay: the new ones are added to them by id (a session sent again is replaced), so
+    a folder whose older logs Claude Code has deleted does not take their numbers away. A demo stays a demo."""
+    f = run_dir / SESSIONS_FILE
+    prev = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+    by_id = {s["id"]: s for s in [*prev.get("sessions", []), *clean_sessions(sessions)]}
     data = {
-        "origin": origin,
+        "origin": "seed" if prev.get("origin") == "seed" else origin,
         "attached": datetime.now().astimezone().isoformat(timespec="seconds"),
-        "sessions": clean_sessions(sessions),
+        "sessions": sorted(by_id.values(), key=lambda s: s["start"] or "")[-MAX_SESSIONS:],
         "commits": git_commits(repo),
         "skills": repo_skills(repo),
     }
-    (run_dir / SESSIONS_FILE).write_text(json.dumps(data), encoding="utf-8")
+    f.write_text(json.dumps(data), encoding="utf-8")
     return data
+
+
+def carry(run_dir: Path, source: str, repo: Path) -> bool:
+    """A new run of a repository assessed by URL keeps the sessions of its previous run (the newest one that has any),
+    joined with the commits and skills as they are now: assessing again adds a point in time, it does not empty the
+    Claude Code tabs. False when there is nothing to keep."""
+    name = run_dir.name.split("_", 1)[-1]
+    for f in sorted(run_dir.parent.glob(f"*_{name}/{SESSIONS_FILE}"), reverse=True):
+        if f.parent == run_dir or f.parent.name.split("_", 1)[-1] != name:
+            continue
+        try:
+            if json.loads((f.parent / "report.json").read_text(encoding="utf-8"))["repo"]["source"] != source:
+                continue
+            data = json.loads(f.read_text(encoding="utf-8"))
+            sessions = clean_sessions(data["sessions"])
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        # no history read (a clone that could not answer): the commits it was joined with last time
+        kept = {**data, "sessions": sessions, "commits": git_commits(repo) or data.get("commits", []), "skills": repo_skills(repo)}
+        (run_dir / SESSIONS_FILE).write_text(json.dumps(kept), encoding="utf-8")
+        return True
+    return False
 
 
 def stored(run_dir: Path) -> dict | None:

@@ -56,9 +56,12 @@ The hosted app cannot read anyone's `~/.claude/projects`, so the numbers come to
   and sends only numbers, times and skill names. The server checks them field by field (`agent_usage.clean_sessions`),
   joins them with the repository's commits and keeps both in the run (`agent_sessions.json`). Everyone who opens the
   app sees the result.
+- **They stay with the project**: Re-assess makes a new run, and the new run keeps the sessions of the previous one,
+  joined with the commits as they are now (`agent_usage.carry`). Sessions sent later are added to the kept ones by
+  id (**Add newer sessions** in the tab's header): Claude Code deletes old logs, their numbers are not lost with them.
 - **The demo**: `bash deploy/gcp/site.sh sessions` does the same for the repositories in `SDLC360_SEED_SESSIONS`
   (`url=working copy` pairs, none by default) with `python sdlc.py attach-sessions`,
-  marks them `seed` (the app does not replace them) and copies them to the bucket. `seed` does it after each scan.
+  marks them `seed` (a demo stays a demo: sessions added in the app join it) and copies them to the bucket. `seed` does it after each scan.
 
 ## Shape on Cloud Run
 

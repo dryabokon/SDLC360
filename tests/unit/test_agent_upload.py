@@ -148,7 +148,39 @@ def test_upload_endpoint(make_repo, tmp_path, monkeypatch):
         assert call(f"/api/runs/{gh}/agent", {"sessions": [{"id": "x", "cost": -5}]})[0] == 400
         data = json.loads((runs / gh / agent_usage.SESSIONS_FILE).read_text(encoding="utf-8"))
         (runs / gh / agent_usage.SESSIONS_FILE).write_text(json.dumps({**data, "origin": "seed"}), encoding="utf-8")
-        assert call(f"/api/runs/{gh}/agent", {"sessions": [session]})[0] == 409  # a demo is not replaced from the app
+        later = {**session, "id": "s2", "start": "2026-11-02T09:00:00+00:00", "end": "2026-11-02T10:00:00+00:00"}
+        code, d = call(f"/api/runs/{gh}/agent", {"sessions": [later]})  # another folder, or the same one later: added
+        assert code == 200 and d["summary"]["sessions"] == 2 and d["origin"] == "seed"  # a demo stays a demo
+        code, d = call(f"/api/runs/{gh}/agent", {"sessions": [{**session, "cost": 7.0}]})  # sent again: replaced, not doubled
+        assert code == 200 and d["summary"]["sessions"] == 2
+        kept = json.loads((runs / gh / agent_usage.SESSIONS_FILE).read_text(encoding="utf-8"))["sessions"]
+        assert [(s["id"], s["cost"]) for s in kept] == [("s1", 7.0), ("s2", 2.5)]
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_assessing_again_keeps_the_sessions(make_repo, tmp_path, monkeypatch):
+    from src import runner
+
+    repo = make_repo({"a.py": "a = 1\n"}, name="proj")
+    source = "github.com/acme/proj"
+    monkeypatch.setattr(runner, "resolve_target", lambda target, cache_dir, ref=None, refresh=False: (repo, source))
+    runs = tmp_path / "runs"
+    kw = {"history_points": 0, "runs_dir": runs, "cache_dir": tmp_path / "cache"}
+    first = runner.run_scan(source, **kw)
+    assert not (first / agent_usage.SESSIONS_FILE).exists()  # nothing kept yet: nothing to carry
+    session = agent_usage.parse_session(_log(tmp_path / "s1.jsonl"))
+    agent_usage.attach(first, [session], repo, "upload")
+    other = _run(runs, "github.com/else/proj", "20991231-235959_proj")  # the same name, another repository: not ours
+    (runs / other / agent_usage.SESSIONS_FILE).write_text(json.dumps({"origin": "upload", "sessions": [], "commits": []}), encoding="utf-8")
+    (repo / "b.py").write_text("b = 2\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "-m", "second"], check=True, capture_output=True)
+    second = runner.run_scan(source, **kw)
+    assert second != first
+    was = json.loads((first / agent_usage.SESSIONS_FILE).read_text(encoding="utf-8"))
+    now = json.loads((second / agent_usage.SESSIONS_FILE).read_text(encoding="utf-8"))
+    assert now["sessions"] == was["sessions"] and (now["origin"], now["attached"]) == (was["origin"], was["attached"])
+    assert len(now["commits"]) == len(was["commits"]) + 1  # joined with the history as it is now
+    assert agent_usage.stored(second)["summary"]["sessions"] == 1

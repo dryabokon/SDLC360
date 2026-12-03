@@ -340,9 +340,6 @@ def make_handler(runs_dir: Path, cache_dir: Path):
             source = json.loads(f.read_text(encoding="utf-8"))["repo"]["source"]
             if not is_remote(source):
                 return self._json({"error": "Sessions are added to a repository assessed by its URL."}, 400)
-            prev = run / agent_usage.SESSIONS_FILE
-            if prev.is_file() and json.loads(prev.read_text(encoding="utf-8")).get("origin") == "seed":
-                return self._json({"error": "This demo shows the sessions of its authors. Assess the repository again to add yours."}, 409)
             clean = agent_usage.clean_sessions(sessions)  # ValueError: 400 by the caller
             if not any(s["api_calls"] for s in clean):
                 return self._json({"error": "No Claude Code sessions in that folder: pick the folder of your project under .claude/projects."}, 400)
