@@ -50,7 +50,7 @@ Read `README.md` first, then `docs/architecture.md`.
   Quotes must be verbatim from `assessment/references/`.
 - `src/scanner.py`: `scan()` produces raw `auto_checks`; `finalize()` applies checklist, review and the critical gate.
   `finalize()` must stay idempotent: re-rendering a run never re-scans.
-- `src/agent_usage.py`: the Claude Code efficiency and Timeline tabs (prototype): Claude Code session logs (`~/.claude/projects/`, read only)
+- `src/agent_usage.py`: the Claude Code efficiency and Timeline tabs (prototype): Claude Code session logs (`~/.claude/projects/`, read only; also of Claude Code started in a subfolder, by the `cwd` a log records)
   joined with `git log`, judged by rules shaped like scanner checks. `serve.py` also keeps Claude Code
   telemetry posted to `/v1/*` in `.cache/telemetry/`. Hosted, the numbers of sessions come from the browser
   (`parseSession` in the template must stay equal to `parse_session`: `tests/unit/test_agent_upload.py`) or from

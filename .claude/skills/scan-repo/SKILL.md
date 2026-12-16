@@ -5,7 +5,10 @@ description: Run an SDLC360 assessment of a GitHub or local repository and summa
 
 # Scan a repository
 
-1. Resolve the target: a GitHub URL, `owner/repo`, or an absolute local path that is a git repository.
+1. Resolve the target: a GitHub URL, `owner/repo`, or an absolute local path that is a git repository. A folder inside
+   a repository (`<repo>/POC-codebase`) is assessed as the whole repository from its root: say so, there is no
+   assessment of one subfolder. Its Claude Code efficiency tab still counts the sessions started in subfolders.
+   For what is on disk, uncommitted changes included, add `--ref working-copy` (the app's Re-assess default).
 2. Run the scan. A quick scan without history takes seconds. A full scan re-scores 8 past commits and takes up to
    a few minutes on large repositories:
 

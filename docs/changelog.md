@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Claude Code efficiency counts the sessions started in a subfolder of the project.** Claude Code keeps them in a
+  log folder of their own (`D:\a\b\sub` -> `D--a-b-sub`); such a log counts only if the `cwd` it records is inside the
+  project, so a sibling folder with the same prefix does not. Before, the trend stopped at the last session run from
+  the project's root.
 - **`start.sh` takes `SDLC360_GIT_HOSTS` from `.env`** (only this key; the shell wins). Without it, Re-assess of an
   Azure DevOps project failed with "Not recognised" after a restart from a plain shell.
 - **The working copy is judged on the files git would commit**: tracked ones still on disk plus new ones not ignored.
