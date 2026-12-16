@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **`start.sh` takes `SDLC360_GIT_HOSTS` from `.env`** (only this key; the shell wins). Without it, Re-assess of an
+  Azure DevOps project failed with "Not recognised" after a restart from a plain shell.
 - **The working copy is judged on the files git would commit**: tracked ones still on disk plus new ones not ignored.
   A git-ignored file on disk no longer passes a check or resolves a link in a document, and a tracked file deleted on
   disk no longer counts, so a local run of a branch agrees with the cloud's run of it once pushed.

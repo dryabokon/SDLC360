@@ -14,6 +14,9 @@ Python 3.12+ and git. The tool itself uses only the standard library.
 PORT=8361 ./start.sh   # another port
 ```
 
+Repositories on other hosts than GitHub: put `SDLC360_GIT_HOSTS=dev.azure.com` (comma separated) in `.env` and restart.
+`start.sh` reads only this key from `.env`, and a value set in the shell wins; git's own credentials open the repositories.
+
 Pick a project in the header, or enter a GitHub URL / `owner/repo` / choose a local folder and press **Scan**.
 
 ## Command line

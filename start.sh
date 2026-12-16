@@ -27,6 +27,14 @@ if up; then
     exit 0
 fi
 
+# Git hosts besides GitHub (dev.azure.com, ...): from .env unless set in the shell. Only this key is read, so the
+# tokens in .env stay out of the server; git's own credentials open the repositories.
+if [[ -z "${SDLC360_GIT_HOSTS+x}" && -f .env ]]; then
+    SDLC360_GIT_HOSTS="$(sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}SDLC360_GIT_HOSTS=//p' .env | tail -n 1 | sed 's/[[:space:]]#.*//' | tr -d "\"' \r")"
+fi
+export SDLC360_GIT_HOSTS="${SDLC360_GIT_HOSTS:-}"
+export WSLENV="${WSLENV:+$WSLENV:}SDLC360_GIT_HOSTS"  # WSL passes it on to the Windows interpreter
+
 echo "Starting SDLC360 at $URL ..."
 mkdir -p .cache
 nohup "$PY" -u sdlc.py serve --port "$PORT" > "$LOG" 2>&1 < /dev/null &
