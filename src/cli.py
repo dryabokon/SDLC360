@@ -83,12 +83,12 @@ def cmd_attach(a: argparse.Namespace) -> int:
     if not is_remote(source):
         print(f"{run.name} is a local folder's run: its sessions are read in place.", file=sys.stderr)
         return 2
-    logs = agent_usage.log_dir(str(Path(a.folder).resolve()))
-    if logs is None:
+    logs = agent_usage.session_logs(str(Path(a.folder).resolve()))
+    if not logs:
         print(f"No Claude Code sessions for {Path(a.folder).resolve()}", file=sys.stderr)
         return 1
     repo, _ = resolve_target(target_of(source), Path(a.cache_dir))
-    data = agent_usage.attach(run, [agent_usage.parse_session(f) for f in logs.glob("*.jsonl")], repo, a.origin)
+    data = agent_usage.attach(run, [agent_usage.parse_session(f) for f in logs], repo, a.origin)
     print(f"{len(data['sessions'])} sessions, {len(data['commits'])} commits -> {run / agent_usage.SESSIONS_FILE}")
     return 0
 

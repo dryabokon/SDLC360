@@ -151,3 +151,36 @@ def test_a_colleagues_commit_is_not_mine(make_repo, tmp_path, monkeypatch):
 
     monkeypatch.setenv("SDLC360_AUTHOR", "all")  # everyone's, as before
     assert {c["subject"] for c in agent_usage.report(str(root), tmp_path / "logs")["commits"]} >= {"Mine", "Theirs"}
+
+
+def test_sessions_started_in_a_subfolder_count_for_the_project(make_repo, tmp_path):
+    """Claude Code started in <repo>/sub keeps its logs in a folder of its own; a sibling <repo>-sub with the same prefix does not count."""
+    t0 = datetime(2026, 12, 15, 9, 0, tzinfo=UTC)
+    root = make_repo({"README.md": "# x\n", "sub/a.py": "a = 1\n"}, name="proj")
+    sibling = root.parent / (root.name + "-sub")
+    slug = agent_usage.re.sub(r"[^A-Za-z0-9]", "-", str(root))
+
+    def session(folder, name, cwd, day):
+        d = tmp_path / "logs" / folder
+        d.mkdir(parents=True, exist_ok=True)
+        t = t0 + timedelta(days=day)
+        lines = [
+            _entry("user", t, cwd=str(cwd), message={"role": "user", "content": "go"}),
+            _entry("assistant", t + timedelta(minutes=5), cwd=str(cwd), requestId="r", message={"usage": {"input_tokens": 1, "output_tokens": 1}}),
+        ]
+        (d / f"{name}.jsonl").write_text("\n".join(lines), encoding="utf-8")
+
+    session(slug, "root", root, 0)
+    session(slug + "-sub", "in-sub", root / "sub", 1)
+    session(slug + "-sub", "sibling", sibling, 1)  # the same log folder name, but another project
+    session(slug + "-sub", "no-cwd", "", 1)
+
+    names = [f.stem for f in agent_usage.session_logs(str(root), tmp_path / "logs")]
+    assert names == ["root", "in-sub"]
+    r = agent_usage.report(str(root), tmp_path / "logs")
+    assert r["summary"]["sessions"] == 2
+
+    only_sub = tmp_path / "logs2" / (slug + "-sub")  # no session in the project folder itself
+    only_sub.mkdir(parents=True)
+    (tmp_path / "logs" / (slug + "-sub") / "in-sub.jsonl").replace(only_sub / "in-sub.jsonl")
+    assert agent_usage.report(str(root), tmp_path / "logs2")["summary"]["sessions"] == 1

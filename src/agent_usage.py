@@ -14,6 +14,7 @@ price. On a subscription this is not what was paid; it is the value of the work 
 
 from __future__ import annotations
 
+import glob
 import json
 import math
 import os
@@ -60,6 +61,44 @@ def log_dir(source: str, root: Path | None = None) -> Path | None:
         return None
     d = (root or LOGS_ROOT) / re.sub(r"[^A-Za-z0-9]", "-", str(Path(source)))
     return d if d.is_dir() else None
+
+
+def _session_cwd(f: Path) -> str | None:
+    """The folder Claude Code was started in, from the first entry of the log that records it."""
+    try:
+        with f.open(encoding="utf-8", errors="replace") as fh:
+            for _, line in zip(range(200), fh, strict=False):
+                m = re.search(r'"cwd"\s*:\s*"((?:[^"\\]|\\.)*)"', line)
+                if m:
+                    return json.loads(f'"{m.group(1)}"')
+    except OSError:
+        return None
+    return None
+
+
+def session_logs(source: str, root: Path | None = None) -> list[Path]:
+    """The session logs of a project: those of its own folder, and of Claude Code started in a subfolder of it.
+
+    A subfolder's sessions are kept in a folder of their own (D:\\a\\b\\sub -> D--a-b-sub). That name is lossy (a sibling
+    D:\\a\\b-sub maps to the same prefix), so a log from such a folder counts only if the cwd it records is inside the project.
+    """
+    if is_remote(source):
+        return []
+    base = root or LOGS_ROOT
+    if not base.is_dir():
+        return []
+    project = Path(source).resolve()
+    slug = re.sub(r"[^A-Za-z0-9]", "-", str(Path(source)))
+    own = log_dir(source, root)
+    files = sorted(own.glob("*.jsonl")) if own else []
+    for d in sorted(base.glob(glob.escape(slug) + "-*")):
+        if not d.is_dir():
+            continue
+        for f in sorted(d.glob("*.jsonl")):
+            cwd = _session_cwd(f)
+            if cwd and Path(cwd).resolve().is_relative_to(project):
+                files.append(f)
+    return files
 
 
 def _ts(s: str | None) -> datetime | None:
@@ -677,13 +716,16 @@ def repo_skills(repo: Path) -> list[str]:
 def report(source: str, root: Path | None = None, skill_facts: dict | None = None) -> dict:
     """The agent-use tab of one local project: one aspect, laid out like the others."""
     d = log_dir(source, root)
+    files = session_logs(source, root)
     repo = Path(source)
-    if d is None or not repo.is_dir():
+    if not files or not repo.is_dir():
         if is_remote(source):
             return {"available": False, "upload": True, "reason": "Add the Claude Code sessions of this project to see how the agent works on it."}
         return {"available": False, "reason": "No Claude Code sessions were found for this folder."}
     author = git_author(repo)
-    r = report_from([parse_session(f) for f in d.glob("*.jsonl")], git_commits(repo, author), repo_skills(repo), logs=str(d), skill_facts=skill_facts)
+    r = report_from(
+        [parse_session(f) for f in files], git_commits(repo, author), repo_skills(repo), logs=str(d or files[0].parent), skill_facts=skill_facts
+    )
     r["summary"]["author"] = author
     return r
 
